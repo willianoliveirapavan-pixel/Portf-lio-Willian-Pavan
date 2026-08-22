@@ -1,0 +1,35 @@
+{
+  "entities": {
+    "videos": {
+      "title": "Video",
+      "description": "Portfolio video project items",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "category": { "type": "string" },
+        "subcategory": { "type": "string" },
+        "videoUrl": { "type": "string" },
+        "embedUrl": { "type": "string" },
+        "thumbnailUrl": { "type": "string" },
+        "format": { "type": "string", "enum": ["horizontal", "vertical"] },
+        "videoSource": { "type": "string", "enum": ["youtube", "shorts", "vimeo", "mp4"] },
+        "date": { "type": "string" },
+        "duration": { "type": "string" },
+        "clientName": { "type": "string" },
+        "description": { "type": "string" },
+        "tools": { "type": "array", "items": { "type": "string" } },
+        "tags": { "type": "array", "items": { "type": "string" } },
+        "featured": { "type": "boolean" },
+        "createdAt": { "type": "string" }
+      },
+      "required": ["title", "category", "videoUrl", "format", "videoSource", "date"]
+    }
+  },
+  "firestore": {
+    "/videos/{videoId}": {
+      "schema": "videos",
+      "description": "Video projects in the portfolio"
+    }
+  }
+}

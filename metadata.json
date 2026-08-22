@@ -1,0 +1,6 @@
+{
+  "name": "Portfólio de Edição de Vídeo",
+  "description": "Portfólio minimalista e profissional para edição de vídeo com suporte a vídeos horizontais e verticais, filtros de categoria e reprodução interativa.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
