@@ -203,17 +203,76 @@ export const CustomVideoPlayer: React.FC<CustomVideoPlayerProps> = ({
     }
   };
 
-  // Fullscreen
+  // Toque amigável para celular: primeiro toque exibe controles, segundo pausa/reproduz
+  const handleVideoTap = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!showControls) {
+      setShowControls(true);
+      handleMouseMove(); // Inicia o temporizador de ocultação automática
+    } else {
+      togglePlay();
+    }
+  };
+
+  // Fullscreen com fallbacks robustos para navegadores móveis e iOS/Safari
   const toggleFullscreen = () => {
     if (!playerContainerRef.current) return;
-    if (!document.fullscreenElement) {
-      playerContainerRef.current.requestFullscreen().catch(() => {});
+    
+    const container = playerContainerRef.current as any;
+    
+    if (!isFullscreen) {
+      if (container.requestFullscreen) {
+        container.requestFullscreen().catch(() => {});
+      } else if (container.webkitRequestFullscreen) {
+        container.webkitRequestFullscreen();
+      } else if (container.mozRequestFullScreen) {
+        container.mozRequestFullScreen();
+      } else if (container.msRequestFullscreen) {
+        container.msRequestFullscreen();
+      } else if (videoElementRef.current && (videoElementRef.current as any).webkitEnterFullscreen) {
+        // Fallback nativo específico para iOS Safari em iPhones
+        (videoElementRef.current as any).webkitEnterFullscreen();
+      }
       setIsFullscreen(true);
     } else {
-      document.exitFullscreen().catch(() => {});
+      const doc = document as any;
+      if (document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      } else if (doc.webkitExitFullscreen) {
+        doc.webkitExitFullscreen();
+      } else if (doc.mozCancelFullScreen) {
+        doc.mozCancelFullScreen();
+      } else if (doc.msExitFullscreen) {
+        doc.msExitFullscreen();
+      }
       setIsFullscreen(false);
     }
   };
+
+  // Sincroniza o estado de fullscreen caso o usuário saia pelo botão nativo do sistema ou tecla Escape
+  useEffect(() => {
+    const handleFullscreenChange = () => {
+      const isCurrentlyFullscreen = !!(
+        document.fullscreenElement ||
+        (document as any).webkitFullscreenElement ||
+        (document as any).mozFullScreenElement ||
+        (document as any).msFullscreenElement
+      );
+      setIsFullscreen(isCurrentlyFullscreen);
+    };
+
+    document.addEventListener('fullscreenchange', handleFullscreenChange);
+    document.addEventListener('webkitfullscreenchange', handleFullscreenChange);
+    document.addEventListener('mozfullscreenchange', handleFullscreenChange);
+    document.addEventListener('MSFullscreenChange', handleFullscreenChange);
+
+    return () => {
+      document.removeEventListener('fullscreenchange', handleFullscreenChange);
+      document.removeEventListener('webkitfullscreenchange', handleFullscreenChange);
+      document.removeEventListener('mozfullscreenchange', handleFullscreenChange);
+      document.removeEventListener('MSFullscreenChange', handleFullscreenChange);
+    };
+  }, []);
 
   // Auto-hide controls
   const handleMouseMove = () => {
@@ -292,11 +351,15 @@ export const CustomVideoPlayer: React.FC<CustomVideoPlayerProps> = ({
         handleSeekRelative(-5);
       } else if (e.code === 'ArrowRight') {
         handleSeekRelative(5);
+      } else if (e.code === 'Escape') {
+        if (isFullscreen) {
+          toggleFullscreen();
+        }
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [togglePlay]);
+  }, [togglePlay, isFullscreen]);
 
   // Construção de URL limpa do YouTube ou Vimeo sem controles nativos, qualidade máxima, sem logos ou menus
   const embedSourceUrl = isYouTube && youtubeId
@@ -332,8 +395,10 @@ export const CustomVideoPlayer: React.FC<CustomVideoPlayerProps> = ({
       id="custom-site-player"
       onMouseMove={handleMouseMove}
       onMouseLeave={() => isPlaying && setShowControls(false)}
-      className={`relative group/player bg-black rounded-lg overflow-hidden select-none flex items-center justify-center ${
-        isVertical ? 'w-full max-w-[320px] sm:max-w-[340px] aspect-[9/16] mx-auto shadow-2xl' : 'w-full aspect-video shadow-2xl'
+      className={`relative group/player bg-black rounded-lg overflow-hidden select-none flex items-center justify-center transition-all duration-300 ${
+        isFullscreen 
+          ? 'fixed inset-0 z-[9999] w-screen h-screen max-w-none max-h-none rounded-none'
+          : isVertical ? 'w-full max-w-[320px] sm:max-w-[340px] aspect-[9/16] mx-auto shadow-2xl' : 'w-full aspect-video shadow-2xl'
       }`}
     >
       {/* Elemento de Vídeo Real (YouTube Iframe, Vimeo Iframe, Google Drive ou MP4) */}
@@ -378,7 +443,7 @@ export const CustomVideoPlayer: React.FC<CustomVideoPlayerProps> = ({
               {/* Camada Transparente de Clique no Meio para Play/Pause */}
               {!isDrive && (
                 <div 
-                  onClick={togglePlay} 
+                  onClick={handleVideoTap} 
                   className="absolute inset-0 cursor-pointer z-10"
                 />
               )}
@@ -457,7 +522,7 @@ export const CustomVideoPlayer: React.FC<CustomVideoPlayerProps> = ({
       {/* Camada Transparente de Clique no Meio para Play/Pause (Ativa em MP4/HTML5) */}
       {!(isYouTube || isVimeo || isDrive) && !hasError && (
         <div 
-          onClick={togglePlay} 
+          onClick={handleVideoTap} 
           className="absolute inset-0 cursor-pointer z-10"
         />
       )}
