@@ -22,8 +22,6 @@ interface AdminLoginModalProps {
   theme: ThemeMode;
 }
 
-const DEFAULT_ADMIN_PIN = 'melzita2026';
-
 export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({
   isOpen,
   onClose,
@@ -63,9 +61,14 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({
     e.preventDefault();
     setErrorMsg(null);
 
-    const expectedPin = (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_ADMIN_PASSCODE || DEFAULT_ADMIN_PIN;
+    const expectedPin = (import.meta as any).env?.VITE_ADMIN_PASSCODE;
 
-    if (passcode.trim() === expectedPin || passcode.trim() === '1234') {
+    if (!expectedPin) {
+      setErrorMsg('Acesso restrito bloqueado: A variável VITE_ADMIN_PASSCODE não foi configurada no ambiente.');
+      return;
+    }
+
+    if (passcode.trim() === expectedPin) {
       setSuccessMsg(true);
       setTimeout(() => {
         onLoginSuccess();
@@ -267,22 +270,6 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({
                   <span>Senha confirmada! Ativando modo editor...</span>
                 </div>
               )}
-
-              <div
-                className={`p-3 rounded-xl border text-[11px] font-mono leading-relaxed ${
-                  isDark
-                    ? 'bg-white/[0.03] border-white/10 text-white/60'
-                    : 'bg-zinc-50 border-zinc-200 text-zinc-600'
-                }`}
-              >
-                <div className="flex items-center gap-1.5 font-bold text-amber-500 mb-1 uppercase tracking-wider">
-                  <ShieldCheck className="w-3.5 h-3.5" />
-                  <span>Dica de Acesso</span>
-                </div>
-                <span>
-                  A senha padrão de acesso do editor é <strong>melzita2026</strong>. Visitantes comuns não possuem essa senha e veem o site apenas no modo de leitura limpo.
-                </span>
-              </div>
 
               <div className="pt-2 flex items-center justify-end gap-2">
                 <button

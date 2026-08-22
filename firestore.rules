@@ -21,9 +21,11 @@ service cloud.firestore {
       return isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
     }
 
-    // Portfolio videos: Public read and write access to support local passcode administration without full auth backend
+    // Portfolio videos: Public read is required for visitors to view the portfolio.
+    // WRITE access is strictly locked to authenticated admins to prevent database wiping/poisoning.
     match /videos/{videoId} {
-      allow read, write: if true;
+      allow read: if true;
+      allow write: if isAdmin();
     }
 
     // User private data: Partitioned strictly by UID for Row-Level Security
