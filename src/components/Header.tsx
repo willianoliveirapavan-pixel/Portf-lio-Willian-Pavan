@@ -9,7 +9,9 @@ import {
   ShieldCheck, 
   Sparkles,
   Sun,
-  Moon
+  Moon,
+  Lock,
+  Unlock
 } from 'lucide-react';
 import { EditorProfile, ThemeMode } from '../types';
 
@@ -22,6 +24,8 @@ interface HeaderProps {
   onOpenSecurityRules: () => void;
   onOpenLegalNotice?: () => void;
   totalVideosCount: number;
+  isAdmin?: boolean;
+  onOpenAdminModal?: () => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -33,6 +37,8 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenSecurityRules,
   onOpenLegalNotice,
   totalVideosCount,
+  isAdmin = false,
+  onOpenAdminModal,
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const isDark = theme === 'dark';
@@ -54,19 +60,19 @@ export const Header: React.FC<HeaderProps> = ({
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
           {/* Logo / Nome no canto esquerdo com insígnia geométrica */}
-          <div className="flex items-center gap-3.5">
+          <div 
+            className="flex items-center gap-3.5 cursor-pointer select-none"
+            onDoubleClick={onOpenAdminModal}
+            title={isAdmin ? "Modo Editor Ativo" : "Willian Pavan - Portfólio (Clique 2x para Acesso Restrito)"}
+          >
             <div
-              className={`w-7 h-7 rotate-45 flex items-center justify-center shadow-xs transition-colors ${
-                isDark ? 'bg-white' : 'bg-zinc-900'
+              className={`w-9 h-9 rounded-xl flex items-center justify-center shadow-md border font-extrabold text-lg transition-all transform hover:rotate-12 duration-300 ${
+                isDark 
+                  ? 'bg-zinc-900 border-white/10 text-[#F5F5F5] shadow-black/40' 
+                  : 'bg-white border-zinc-200 text-zinc-900 shadow-zinc-200'
               }`}
             >
-              <div
-                className={`w-3.5 h-3.5 -rotate-45 flex items-center justify-center ${
-                  isDark ? 'bg-black' : 'bg-white'
-                }`}
-              >
-                <div className={`w-1.5 h-1.5 ${isDark ? 'bg-white' : 'bg-zinc-900'}`} />
-              </div>
+              <span className="font-['Outfit',sans-serif] tracking-tighter leading-none select-none translate-y-[-1px]">w</span>
             </div>
             <div>
               <div className="flex items-center gap-2.5">
@@ -161,7 +167,7 @@ export const Header: React.FC<HeaderProps> = ({
               <span>E-mail</span>
             </a>
 
-            {/* Modal Orçamento Rápido */}
+            {/* Botão para solicitar Orçamento */}
             <button
               id="header-btn-quote"
               onClick={() => onOpenContactModal()}
@@ -179,19 +185,36 @@ export const Header: React.FC<HeaderProps> = ({
               <span>Orçamento</span>
             </button>
 
-            {/* Adicionar Vídeo ao Portfólio */}
-            <button
-              id="header-btn-add-video"
-              onClick={onOpenAddModal}
-              className={`p-2 rounded-md border transition-colors ${
-                isDark
-                  ? 'bg-white/5 hover:bg-white/10 text-white/80 hover:text-white border-white/10'
-                  : 'bg-zinc-100 hover:bg-zinc-200 text-zinc-700 hover:text-zinc-900 border-zinc-200'
-              }`}
-              title="Adicionar novo vídeo ao portfólio"
-            >
-              <PlusCircle className="w-4 h-4" />
-            </button>
+            {/* Se for Admin, mostra botão de Adicionar Vídeo + Insígnia Admin */}
+            {isAdmin && (
+              <div className="flex items-center gap-2">
+                <button
+                  id="header-btn-add-video"
+                  onClick={onOpenAddModal}
+                  className={`px-3 py-1.5 rounded-md border text-xs font-mono font-bold uppercase tracking-wider transition-all flex items-center gap-1.5 ${
+                    isDark
+                      ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40 hover:bg-emerald-500/30'
+                      : 'bg-emerald-50 text-emerald-800 border-emerald-300 hover:bg-emerald-100'
+                  }`}
+                  title="Adicionar novo vídeo ao portfólio"
+                >
+                  <PlusCircle className="w-4 h-4 text-emerald-500" />
+                  <span>Novo Vídeo</span>
+                </button>
+
+                <button
+                  onClick={onOpenAdminModal}
+                  className={`p-2 rounded-md border text-xs transition-colors flex items-center gap-1 ${
+                    isDark
+                      ? 'bg-emerald-950/40 border-emerald-800/40 text-emerald-400 hover:bg-emerald-900/40'
+                      : 'bg-emerald-50 border-emerald-200 text-emerald-800 hover:bg-emerald-100'
+                  }`}
+                  title="Painel do Editor Ativo (Clique para gerenciar/sair)"
+                >
+                  <Unlock className="w-3.5 h-3.5 text-emerald-500" />
+                </button>
+              </div>
+            )}
           </div>
 
           {/* Botões Mobile (Tema + Menu Trigger) */}
@@ -255,15 +278,13 @@ export const Header: React.FC<HeaderProps> = ({
               >
                 <div className="flex items-center gap-2.5">
                   <div
-                    className={`w-5 h-5 rotate-45 flex items-center justify-center ${
-                      isDark ? 'bg-white' : 'bg-zinc-900'
+                    className={`w-6 h-6 rounded-lg flex items-center justify-center font-extrabold text-xs border ${
+                      isDark 
+                        ? 'bg-zinc-900 border-white/10 text-[#F5F5F5]' 
+                        : 'bg-white border-zinc-200 text-zinc-900'
                     }`}
                   >
-                    <div
-                      className={`w-2.5 h-2.5 -rotate-45 ${
-                        isDark ? 'bg-black' : 'bg-white'
-                      }`}
-                    />
+                    <span className="font-['Outfit',sans-serif] leading-none select-none">w</span>
                   </div>
                   <span
                     className={`font-bold text-sm uppercase tracking-wider font-['Outfit',sans-serif] ${
@@ -415,37 +436,55 @@ export const Header: React.FC<HeaderProps> = ({
                   <span>Solicitar Orçamento</span>
                 </button>
 
-                <div
-                  className={`pt-3 border-t ${
-                    isDark ? 'border-white/10' : 'border-zinc-200'
-                  }`}
-                >
-                  <p
-                    className={`text-[10px] font-semibold uppercase tracking-widest mb-2 font-mono ${
-                      isDark ? 'text-white/40' : 'text-zinc-500'
+                {isAdmin && (
+                  <div
+                    className={`pt-3 border-t ${
+                      isDark ? 'border-white/10' : 'border-zinc-200'
                     }`}
                   >
-                    Gerenciamento
-                  </p>
-                  <button
-                    onClick={() => {
-                      setMobileMenuOpen(false);
-                      onOpenAddModal();
-                    }}
-                    className={`flex items-center gap-2 w-full px-3.5 py-2.5 rounded-md text-xs uppercase tracking-wider font-semibold border transition-colors ${
-                      isDark
-                        ? 'bg-white/5 text-white/80 border-white/10 hover:bg-white/10'
-                        : 'bg-zinc-50 text-zinc-800 border-zinc-200 hover:bg-zinc-100'
-                    }`}
-                  >
-                    <PlusCircle
-                      className={`w-4 h-4 ${
-                        isDark ? 'text-white/60' : 'text-zinc-600'
+                    <p
+                      className={`text-[10px] font-semibold uppercase tracking-widest mb-2 font-mono ${
+                        isDark ? 'text-white/40' : 'text-zinc-500'
                       }`}
-                    />
-                    <span>Novo Vídeo</span>
-                  </button>
-                </div>
+                    >
+                      Gerenciamento do Site
+                    </p>
+                    
+                    <div className="space-y-2">
+                      <button
+                        onClick={() => {
+                          setMobileMenuOpen(false);
+                          onOpenAddModal();
+                        }}
+                        className={`flex items-center gap-2 w-full px-3.5 py-2.5 rounded-md text-xs uppercase tracking-wider font-semibold border transition-colors ${
+                          isDark
+                            ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30 hover:bg-emerald-500/20'
+                            : 'bg-emerald-50 text-emerald-800 border-emerald-300 hover:bg-emerald-100'
+                        }`}
+                      >
+                        <PlusCircle className="w-4 h-4 text-emerald-500" />
+                        <span>Adicionar Novo Vídeo</span>
+                      </button>
+
+                      {onOpenAdminModal && (
+                        <button
+                          onClick={() => {
+                            setMobileMenuOpen(false);
+                            onOpenAdminModal();
+                          }}
+                          className={`flex items-center gap-2 w-full px-3.5 py-2 rounded-md text-[11px] font-mono uppercase tracking-wider transition-colors ${
+                            isDark
+                              ? 'text-rose-400 hover:text-rose-300'
+                              : 'text-rose-600 hover:text-rose-800'
+                          }`}
+                        >
+                          <Unlock className="w-3.5 h-3.5" />
+                          <span>Modo Editor Ativo (Gerenciar)</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
 

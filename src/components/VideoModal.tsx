@@ -41,6 +41,16 @@ export const VideoModal: React.FC<VideoModalProps> = ({
     setConfirmDelete(false);
   }, [video]);
 
+  // Auto-reset confirmDelete state after 4 seconds of inactivity
+  useEffect(() => {
+    if (confirmDelete) {
+      const timer = setTimeout(() => {
+        setConfirmDelete(false);
+      }, 4000);
+      return () => clearTimeout(timer);
+    }
+  }, [confirmDelete]);
+
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
@@ -71,7 +81,7 @@ export const VideoModal: React.FC<VideoModalProps> = ({
       {/* Container do Modal */}
       <div
         className={`relative w-full max-h-[92vh] border rounded-xl shadow-2xl overflow-hidden flex flex-col transition-colors ${
-          isVertical ? 'max-w-3xl' : 'max-w-4xl'
+          isVertical ? 'max-w-xl' : 'max-w-4xl'
         } ${
           isDark
             ? 'bg-[#0a0a0a] border-white/10 text-white'
@@ -158,7 +168,7 @@ export const VideoModal: React.FC<VideoModalProps> = ({
         <div className="overflow-y-auto flex-1 p-4 sm:p-6 space-y-6">
           {/* Player Customizado com Identidade Própria e Controles Nativos do Site */}
           <div className="flex justify-center rounded-lg overflow-hidden border border-zinc-800/80">
-            <CustomVideoPlayer video={video} theme={theme} autoPlay={true} />
+            <CustomVideoPlayer video={video} theme={theme} autoPlay={false} />
           </div>
 
           {/* Dados Técnicos e Metadados do Projeto */}
@@ -366,7 +376,6 @@ export const VideoModal: React.FC<VideoModalProps> = ({
                         setConfirmDelete(true);
                       }
                     }}
-                    onMouseLeave={() => setConfirmDelete(false)}
                     className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-md text-xs font-mono uppercase tracking-wider border transition-all ${
                       confirmDelete
                         ? 'bg-rose-600 text-white border-rose-500 font-bold animate-pulse shadow-md'

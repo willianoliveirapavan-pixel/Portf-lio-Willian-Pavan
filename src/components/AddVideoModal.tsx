@@ -23,7 +23,8 @@ import {
   parseVideoUrl, 
   getFallbackCover, 
   captureVideoFrame, 
-  getGuaranteedThumbnail 
+  getGuaranteedThumbnail,
+  extractYouTubeId
 } from '../utils/videoUtils';
 
 interface AddVideoModalProps {
@@ -31,6 +32,7 @@ interface AddVideoModalProps {
   onClose: () => void;
   onAddVideo: (video: VideoProject) => Promise<void> | void;
   existingCategories: string[];
+  existingVideos?: VideoProject[];
   theme: ThemeMode;
 }
 
@@ -47,6 +49,7 @@ export const AddVideoModal: React.FC<AddVideoModalProps> = ({
   onClose,
   onAddVideo,
   existingCategories,
+  existingVideos = [],
   theme,
 }) => {
   const [sourceMode, setSourceMode] = useState<'url' | 'upload'>('url');
@@ -65,7 +68,9 @@ export const AddVideoModal: React.FC<AddVideoModalProps> = ({
     const today = new Date();
     return formatDateStrict(today);
   });
-  const [clientName, setClientName] = useState('');
+  const [clientName, setClientName] = useState(() => {
+    return localStorage.getItem('melzita_last_client_name') || '';
+  });
   const [duration, setDuration] = useState('');
   const [description, setDescription] = useState('');
   const [toolsInput, setToolsInput] = useState('Premiere Pro, After Effects');
@@ -79,6 +84,64 @@ export const AddVideoModal: React.FC<AddVideoModalProps> = ({
   if (!isOpen) return null;
   const isDark = theme === 'dark';
 
+  const autoFetchMetadata = async (url: string) => {
+    if (!url) return;
+    const isYt = url.includes('youtube.com') || url.includes('youtu.be') || url.includes('shorts');
+    const isVim = url.includes('vimeo.com');
+    if (!isYt && !isVim) return;
+
+    const ytId = extractYouTubeId(url);
+    const vimMatch = url.match(/(?:vimeo\.com\/(?:video\/)?)([0-9]+)/i);
+    if (!ytId && !vimMatch) return;
+
+    try {
+      setIsCapturingThumb(true);
+      setCaptureStatus('Obtendo metadados do vídeo...');
+
+      let targetUrl = url.trim();
+      if (!targetUrl.startsWith('http://') && !targetUrl.startsWith('https://')) {
+        targetUrl = 'https://' + targetUrl;
+      }
+
+      let fetchUrl = '';
+      if (isYt) {
+        fetchUrl = `https://www.youtube.com/oembed?url=${encodeURIComponent(targetUrl)}&format=json`;
+      } else if (isVim) {
+        fetchUrl = `https://vimeo.com/api/oembed.json?url=${encodeURIComponent(targetUrl)}`;
+      }
+
+      const res = await fetch(fetchUrl);
+      if (res.ok) {
+        const data = await res.json();
+        if (data.title) {
+          setTitle(data.title);
+        }
+        if (data.author_name) {
+          setClientName(data.author_name);
+          localStorage.setItem('melzita_last_client_name', data.author_name);
+        }
+        if (data.thumbnail_url) {
+          setCustomThumbnail(data.thumbnail_url);
+        }
+        if (data.duration && typeof data.duration === 'number') {
+          const mins = Math.floor(data.duration / 60);
+          const secs = data.duration % 60;
+          setDuration(`${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`);
+        } else if (isYt) {
+          setDuration(url.includes('shorts') ? '00:45' : '05:30');
+        }
+        setCaptureStatus('Informações preenchidas automaticamente!');
+      } else {
+        setCaptureStatus('Metadados públicos não encontrados.');
+      }
+    } catch (e) {
+      console.error('oEmbed error:', e);
+      setCaptureStatus('Erro ao carregar dados do vídeo.');
+    } finally {
+      setIsCapturingThumb(false);
+    }
+  };
+
   const handleUrlChange = (url: string) => {
     setVideoUrl(url);
     const parsed = parseVideoUrl(url);
@@ -90,6 +153,17 @@ export const AddVideoModal: React.FC<AddVideoModalProps> = ({
     }
     if (parsed.thumbnailUrl && !customThumbnail) {
       setCustomThumbnail(parsed.thumbnailUrl);
+    }
+
+    // Auto-fetch if valid YouTube or Vimeo URL
+    const isYt = url.includes('youtube.com') || url.includes('youtu.be') || url.includes('shorts');
+    const isVim = url.includes('vimeo.com');
+    if (isYt || isVim) {
+      const ytId = extractYouTubeId(url);
+      const vimMatch = url.match(/(?:vimeo\.com\/(?:video\/)?)([0-9]+)/i);
+      if (ytId || vimMatch) {
+        autoFetchMetadata(url);
+      }
     }
   };
 
@@ -218,6 +292,9 @@ export const AddVideoModal: React.FC<AddVideoModalProps> = ({
 
     try {
       await onAddVideo(newVideo);
+      if (clientName.trim()) {
+        localStorage.setItem('melzita_last_client_name', clientName.trim());
+      }
       setSuccessMsg(true);
       setTimeout(() => {
         setSuccessMsg(false);
@@ -230,7 +307,7 @@ export const AddVideoModal: React.FC<AddVideoModalProps> = ({
         setTitle('');
         setSubcategory('');
         setDescription('');
-        setClientName('');
+        setClientName(localStorage.getItem('melzita_last_client_name') || '');
         setCustomThumbnail('');
       }, 500);
     } catch (error) {
@@ -242,6 +319,10 @@ export const AddVideoModal: React.FC<AddVideoModalProps> = ({
 
   const standardCategories = Array.from(
     new Set(['Gameplays', 'Vlogs', 'Vídeos Verticais', 'Comerciais', 'Motion & VFX', ...existingCategories.filter((c) => c !== 'Todos')])
+  );
+
+  const uniqueClients = Array.from(
+    new Set((existingVideos || []).map((v) => v.clientName).filter(Boolean))
   );
 
   const activeSuggestions = SUBCATEGORY_SUGGESTIONS[category] || [];
@@ -340,20 +421,25 @@ export const AddVideoModal: React.FC<AddVideoModalProps> = ({
             </div>
 
             {sourceMode === 'url' ? (
-              <div>
+              <div className="relative flex items-center">
                 <input
                   id="input-video-url"
                   type="text"
                   required={sourceMode === 'url'}
                   placeholder="Ex: https://www.youtube.com/watch?v=... ou youtube.com/shorts/..."
-                  value={videoUrl}
+                  value={videoUrl || ''}
                   onChange={(e) => handleUrlChange(e.target.value)}
-                  className={`w-full px-3.5 py-2.5 border rounded-md font-mono transition-colors focus:outline-none ${
+                  className={`w-full px-3.5 py-2.5 pr-10 border rounded-md font-mono transition-colors focus:outline-none ${
                     isDark
                       ? 'bg-white/5 border-white/10 text-white placeholder-white/30 focus:border-white/40'
                       : 'bg-zinc-50 border-zinc-300 text-zinc-900 placeholder-zinc-400 focus:border-zinc-700'
                   }`}
                 />
+                {isCapturingThumb && (
+                  <div className="absolute right-3.5 top-1/2 -translate-y-1/2 flex items-center">
+                    <Loader2 className="w-4 h-4 text-emerald-500 animate-spin" />
+                  </div>
+                )}
               </div>
             ) : (
               <div>
@@ -476,7 +562,7 @@ export const AddVideoModal: React.FC<AddVideoModalProps> = ({
               type="text"
               required
               placeholder="Ex: Gameplay Roblox Blox Fruits — Edição Dinâmica e Sound Design"
-              value={title}
+              value={title || ''}
               onChange={(e) => setTitle(e.target.value)}
               className={`w-full px-3.5 py-2.5 border rounded-md transition-colors focus:outline-none ${
                 isDark
@@ -503,13 +589,13 @@ export const AddVideoModal: React.FC<AddVideoModalProps> = ({
                   }`}
                 >
                   <Film
-                    className={`w-3.5 h-3.5 ${isDark ? 'text-white/70' : 'text-zinc-500'}`}
+                     className={`w-3.5 h-3.5 ${isDark ? 'text-white/70' : 'text-zinc-500'}`}
                   />
                   <span>Categoria Principal</span>
                 </label>
                 <select
                   id="select-video-category"
-                  value={category}
+                  value={category || ''}
                   onChange={(e) => {
                     setCategory(e.target.value);
                   }}
@@ -531,7 +617,7 @@ export const AddVideoModal: React.FC<AddVideoModalProps> = ({
                   <input
                     type="text"
                     placeholder="Digite a nova categoria"
-                    value={customCategory}
+                    value={customCategory || ''}
                     onChange={(e) => setCustomCategory(e.target.value)}
                     className={`mt-2 w-full px-3.5 py-2 border rounded-md text-xs font-mono ${
                       isDark
@@ -573,7 +659,7 @@ export const AddVideoModal: React.FC<AddVideoModalProps> = ({
                       ? 'Ex: Viagem, Lifestyle, Tech...'
                       : 'Ex: Roblox, Viagem, Institucional...'
                   }
-                  value={subcategory}
+                  value={subcategory || ''}
                   onChange={(e) => setSubcategory(e.target.value)}
                   className={`w-full px-3.5 py-2.5 border rounded-md font-mono transition-colors focus:outline-none ${
                     isDark
@@ -652,7 +738,7 @@ export const AddVideoModal: React.FC<AddVideoModalProps> = ({
                 type="text"
                 required
                 placeholder="Ex: 15-03-2024"
-                value={date}
+                value={date || ''}
                 onChange={(e) => setDate(e.target.value)}
                 className={`w-full px-3.5 py-2.5 border rounded-md font-mono transition-colors focus:outline-none ${
                   isDark
@@ -689,7 +775,7 @@ export const AddVideoModal: React.FC<AddVideoModalProps> = ({
               <input
                 type="text"
                 placeholder="Ex: https://.../capa.jpg (ou capturado automático)"
-                value={customThumbnail}
+                value={customThumbnail || ''}
                 onChange={(e) => setCustomThumbnail(e.target.value)}
                 className={`w-full px-3.5 py-2.5 border rounded-md font-mono transition-colors focus:outline-none ${
                   isDark
@@ -741,10 +827,11 @@ export const AddVideoModal: React.FC<AddVideoModalProps> = ({
               >
                 Cliente / Canal (Opcional)
               </label>
-              <input
+               <input
                 type="text"
+                list="client-suggestions"
                 placeholder="Ex: Canal TechBrasil ou Marca XYZ"
-                value={clientName}
+                value={clientName || ''}
                 onChange={(e) => setClientName(e.target.value)}
                 className={`w-full px-3.5 py-2.5 border rounded-md transition-colors focus:outline-none ${
                   isDark
@@ -752,6 +839,11 @@ export const AddVideoModal: React.FC<AddVideoModalProps> = ({
                     : 'bg-zinc-50 border-zinc-300 text-zinc-900 placeholder-zinc-400 focus:border-zinc-700'
                 }`}
               />
+              <datalist id="client-suggestions">
+                {uniqueClients.map((client) => (
+                  <option key={client} value={client} />
+                ))}
+              </datalist>
             </div>
 
             <div>
@@ -765,7 +857,7 @@ export const AddVideoModal: React.FC<AddVideoModalProps> = ({
               <input
                 type="text"
                 placeholder="Ex: 05:20"
-                value={duration}
+                value={duration || ''}
                 onChange={(e) => setDuration(e.target.value)}
                 className={`w-full px-3.5 py-2.5 border rounded-md font-mono transition-colors focus:outline-none ${
                   isDark
@@ -788,7 +880,7 @@ export const AddVideoModal: React.FC<AddVideoModalProps> = ({
             <input
               type="text"
               placeholder="Ex: Premiere Pro, After Effects, DaVinci Resolve, Audition"
-              value={toolsInput}
+              value={toolsInput || ''}
               onChange={(e) => setToolsInput(e.target.value)}
               className={`w-full px-3.5 py-2.5 border rounded-md font-mono transition-colors focus:outline-none ${
                 isDark
@@ -810,7 +902,7 @@ export const AddVideoModal: React.FC<AddVideoModalProps> = ({
             <input
               type="text"
               placeholder="Ex: Sound Design, Beat Sync, Color Grading, Legendas Dinâmicas"
-              value={tagsInput}
+              value={tagsInput || ''}
               onChange={(e) => setTagsInput(e.target.value)}
               className={`w-full px-3.5 py-2.5 border rounded-md font-mono transition-colors focus:outline-none ${
                 isDark
@@ -832,7 +924,7 @@ export const AddVideoModal: React.FC<AddVideoModalProps> = ({
             <textarea
               rows={3}
               placeholder="Descreva o ritmo, retenção, efeitos especiais ou desafios superados neste projeto..."
-              value={description}
+              value={description || ''}
               onChange={(e) => setDescription(e.target.value)}
               className={`w-full px-3.5 py-2.5 border rounded-md transition-colors resize-none focus:outline-none ${
                 isDark

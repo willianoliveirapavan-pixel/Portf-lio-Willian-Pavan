@@ -12,9 +12,11 @@ import {
 import { VideoProject, SortOrder, ThemeMode } from '../types';
 import { VideoCard } from './VideoCard';
 import { VideoCardSkeleton } from './VideoCardSkeleton';
+import { sortVideosChronologicalDesc } from '../utils/dateUtils';
 
 interface VideoGridProps {
   videos: VideoProject[];
+  allVideos?: VideoProject[];
   selectedCategory: string;
   onSelectVideo: (video: VideoProject) => void;
   onEditVideo?: (video: VideoProject) => void;
@@ -23,10 +25,12 @@ interface VideoGridProps {
   onOpenAddModal: () => void;
   isLoading?: boolean;
   theme: ThemeMode;
+  isAdmin?: boolean;
 }
 
 export const VideoGrid: React.FC<VideoGridProps> = ({
   videos,
+  allVideos = [],
   selectedCategory,
   onSelectVideo,
   onEditVideo,
@@ -35,8 +39,25 @@ export const VideoGrid: React.FC<VideoGridProps> = ({
   onOpenAddModal,
   isLoading = false,
   theme,
+  isAdmin = false,
 }) => {
   const isDark = theme === 'dark';
+
+  // Identificar os últimos 3 vídeos adicionados no site por data de publicação
+  const newestThreeIds = React.useMemo(() => {
+    const listToUse = allVideos && allVideos.length > 0 ? allVideos : videos;
+    if (!listToUse || listToUse.length === 0) return new Set<string>();
+    const sorted = sortVideosChronologicalDesc<VideoProject>(listToUse);
+    return new Set<string>(sorted.slice(0, 3).map((v) => v.id));
+  }, [allVideos, videos]);
+
+  // Função para anexar a flag 'isRecent' aos vídeos
+  const enrichVideoWithRecentFlag = React.useCallback((v: VideoProject): VideoProject => {
+    return {
+      ...v,
+      isRecent: newestThreeIds.has(v.id)
+    };
+  }, [newestThreeIds]);
 
   // Renderização do Efeito de Esqueleto (Skeleton Screen) durante carregamento
   if (isLoading) {
@@ -74,7 +95,7 @@ export const VideoGrid: React.FC<VideoGridProps> = ({
                   }`}
                 />
               </div>
-              <div className="grid gap-5 sm:gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="grid grid-cols-12 grid-flow-row-dense gap-5 sm:gap-6">
                 <VideoCardSkeleton theme={theme} isVertical={false} />
                 <VideoCardSkeleton theme={theme} isVertical={false} />
                 <VideoCardSkeleton theme={theme} isVertical={false} />
@@ -101,7 +122,7 @@ export const VideoGrid: React.FC<VideoGridProps> = ({
                   />
                 </div>
               </div>
-              <div className="grid gap-5 sm:gap-6 grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4">
+              <div className="grid grid-cols-12 grid-flow-row-dense gap-5 sm:gap-6">
                 <VideoCardSkeleton theme={theme} isVertical={true} />
                 <VideoCardSkeleton theme={theme} isVertical={true} />
                 <VideoCardSkeleton theme={theme} isVertical={true} />
@@ -111,13 +132,7 @@ export const VideoGrid: React.FC<VideoGridProps> = ({
           </div>
         ) : (
           /* Grid Regular Esqueleto */
-          <div
-            className={`grid gap-5 sm:gap-6 ${
-              isVerticalOnly
-                ? 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4'
-                : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'
-            }`}
-          >
+          <div className="grid grid-cols-12 grid-flow-row-dense gap-5 sm:gap-6">
             {Array.from({ length: isVerticalOnly ? 8 : 6 }).map((_, idx) => (
               <VideoCardSkeleton
                 key={idx}
@@ -163,29 +178,81 @@ export const VideoGrid: React.FC<VideoGridProps> = ({
             isDark ? 'text-white/60' : 'text-zinc-600'
           }`}
         >
-          Nenhum vídeo cadastrado no momento. Adicione seus links de projetos do YouTube, Shorts, Vimeo ou MP4 para exibi-los no portfólio sincronizados com o banco de dados.
+          {isAdmin
+            ? 'Nenhum vídeo cadastrado no momento. Adicione seus links de projetos do YouTube, Shorts, Vimeo ou MP4 para exibi-los no portfólio.'
+            : 'Nenhum vídeo encontrado para esta categoria ou filtro de busca no momento.'}
         </p>
-        <button
-          onClick={onOpenAddModal}
-          className={`mt-6 inline-flex items-center gap-2 px-6 py-3 rounded-md text-xs uppercase tracking-widest font-mono font-bold transition-all shadow-md hover:scale-105 active:scale-95 ${
-            isDark
-              ? 'bg-white text-black hover:bg-white/90'
-              : 'bg-zinc-900 text-white hover:bg-black'
-          }`}
-        >
-          <Sparkles
-            className={`w-4 h-4 fill-current ${
-              isDark ? 'text-black' : 'text-white'
+
+        {isAdmin && (
+          <button
+            onClick={onOpenAddModal}
+            className={`mt-6 inline-flex items-center gap-2 px-6 py-3 rounded-md text-xs uppercase tracking-widest font-mono font-bold transition-all shadow-md hover:scale-105 active:scale-95 ${
+              isDark
+                ? 'bg-white text-black hover:bg-white/90'
+                : 'bg-zinc-900 text-white hover:bg-black'
             }`}
-          />
-          <span>Adicionar Meu Primeiro Vídeo</span>
-        </button>
+          >
+            <Sparkles
+              className={`w-4 h-4 fill-current ${
+                isDark ? 'text-black' : 'text-white'
+              }`}
+            />
+            <span>Adicionar Meu Primeiro Vídeo</span>
+          </button>
+        )}
       </div>
     );
   }
 
   // Se o usuário selecionou 'Todos', organizamos e separamos por categorias ordenadas cronologicamente
   const shouldGroupByCategories = selectedCategory === 'Todos';
+
+  // Função avançada para preencher lacunas de forma que o Grid CSS com 'grid-auto-flow: dense' encaixe tudo perfeitamente sem espaços vazios.
+  // Vídeos horizontais ocupam col-span-4 (peso 4 no desktop) e verticais ocupam col-span-3 (peso 3 no desktop).
+  // Para que o grid feche perfeitamente sem lacunas no final, a soma total dos pesos no desktop deve ser um múltiplo exato de 12.
+  const padToTwelveColumns = (currentList: VideoProject[]): VideoProject[] => {
+    const getWeight = (v: VideoProject) => (v.format === 'vertical' ? 3 : 4);
+    const getSum = (list: VideoProject[]) => list.reduce((acc, v) => acc + getWeight(v), 0);
+
+    const padded = [...currentList];
+    let sum = getSum(padded);
+
+    // Garante um mínimo de pelo menos 12 de peso total (equivalente a 1 linha completa no desktop)
+    const minWeight = currentList.length > 0 ? 12 : 0;
+    
+    // Obter vídeos do acervo completo que não estão no grid atual para usar como preenchimento
+    const others = allVideos.filter((v) => !padded.some((pl) => pl.id === v.id));
+
+    // Enquanto a soma total de colunas não for múltiplo de 12 ou não atingir o peso mínimo:
+    let attempts = 0;
+    while ((sum < minWeight || sum % 12 !== 0) && others.length > 0 && attempts < 24) {
+      attempts++;
+      const remainder = sum % 12;
+      const neededToFill = 12 - remainder;
+
+      // Escolhe o formato ideal para fechar o múltiplo de 12
+      let bestIndex = -1;
+      if (neededToFill === 3 || neededToFill === 9 || neededToFill === 6) {
+        bestIndex = others.findIndex((v) => v.format === 'vertical');
+      } else if (neededToFill === 4 || neededToFill === 8) {
+        bestIndex = others.findIndex((v) => v.format !== 'vertical');
+      }
+
+      // Se não achou com o peso ideal, pega o primeiro disponível
+      if (bestIndex === -1) {
+        bestIndex = 0;
+      }
+
+      const selected = others.splice(bestIndex, 1)[0];
+      padded.push({
+        ...selected,
+        isRecommendation: true,
+      });
+      sum = getSum(padded);
+    }
+
+    return padded;
+  };
 
   // Obter categorias únicas presentes nos vídeos filtrados
   const distinctCategories: string[] = Array.from(new Set(videos.map((v) => v.category)));
@@ -219,15 +286,13 @@ export const VideoGrid: React.FC<VideoGridProps> = ({
           const categoryVideos = videos.filter((v) => v.category === category);
           if (categoryVideos.length === 0) return null;
 
-          const isVerticalSection =
-            category.toLowerCase().includes('vertical') ||
-            category.toLowerCase().includes('reels');
+          const paddedCategoryVideos: VideoProject[] = padToTwelveColumns(categoryVideos).map(enrichVideoWithRecentFlag);
 
           return (
             <section
               key={category}
               id={`section-category-${category.toLowerCase().replace(/\s+/g, '-')}`}
-              className="space-y-4"
+              className="space-y-6"
             >
               {/* Cabeçalho da Categoria */}
               <div
@@ -270,15 +335,9 @@ export const VideoGrid: React.FC<VideoGridProps> = ({
                 </div>
               </div>
 
-              {/* Grid Inteligente Adaptativo por Categoria */}
-              <div
-                className={`grid gap-5 sm:gap-6 ${
-                  isVerticalSection
-                    ? 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4'
-                    : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'
-                }`}
-              >
-                {categoryVideos.map((video) => (
+              {/* Grid Inteligente Unificado com Fluxo Denso (12 colunas) */}
+              <div className="grid grid-cols-12 grid-flow-row-dense gap-5 sm:gap-6">
+                {paddedCategoryVideos.map((video) => (
                   <VideoCard
                     key={video.id}
                     video={video}
@@ -297,21 +356,23 @@ export const VideoGrid: React.FC<VideoGridProps> = ({
   }
 
   // Quando visualizando uma categoria específica ou busca
-  const isVerticalView =
-    selectedCategory.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').includes('vertical') ||
-    (videos.length > 0 && videos.every((v) => v.format === 'vertical'));
+  const paddedVideos: VideoProject[] = padToTwelveColumns(videos).map(enrichVideoWithRecentFlag);
+
+  // Determinar IDs exibidos nos grids acima para preencher a seção recomendada inferior sem repetição
+  const allShownIds = new Set<string>();
+  paddedVideos.forEach((v) => allShownIds.add(v.id));
+
+  // Obter outros vídeos do portfólio para a seção "Recomendados" sem repetir os já exibidos
+  const otherVideos: VideoProject[] = allVideos
+    .filter((v) => !allShownIds.has(v.id))
+    .slice(0, 8)
+    .map(enrichVideoWithRecentFlag); // Mostrar até 8 vídeos sugeridos
 
   return (
-    <div id="video-portfolio-grid" className="space-y-4">
-      {/* Grid Inteligente Unificado */}
-      <div
-        className={`grid gap-5 sm:gap-6 ${
-          isVerticalView
-            ? 'grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4'
-            : 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3'
-        }`}
-      >
-        {videos.map((video) => (
+    <div id="video-portfolio-grid" className="space-y-10">
+      {/* Grid Inteligente Unificado com Fluxo Denso (12 colunas) */}
+      <div className="grid grid-cols-12 grid-flow-row-dense gap-5 sm:gap-6">
+        {paddedVideos.map((video) => (
           <VideoCard
             key={video.id}
             video={video}
@@ -322,6 +383,33 @@ export const VideoGrid: React.FC<VideoGridProps> = ({
           />
         ))}
       </div>
+
+      {/* Seção Recomendada para preencher espaço vazio (evitar tela vazia) */}
+      {otherVideos.length > 0 && (
+        <div className={`pt-8 border-t ${isDark ? 'border-white/10' : 'border-zinc-200'} space-y-5 animate-in fade-in duration-500`}>
+          <div className="flex items-center gap-2.5">
+            <span className={`p-1.5 rounded border ${isDark ? 'bg-white/5 border-white/10' : 'bg-zinc-100 border-zinc-200'}`}>
+              <Sparkles className="w-4 h-4 text-emerald-400" />
+            </span>
+            <h3 className={`text-xs sm:text-sm font-bold uppercase tracking-wider font-['Syne',sans-serif] ${isDark ? 'text-white' : 'text-zinc-900'}`}>
+              Mais do meu Portfólio (Recomendados)
+            </h3>
+          </div>
+          <div className="grid gap-5 sm:gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+            {otherVideos.map((video) => (
+              <VideoCard
+                key={video.id}
+                video={video}
+                onSelectVideo={onSelectVideo}
+                onEditVideo={onEditVideo}
+                onDeleteVideo={onDeleteVideo}
+                theme={theme}
+                disableSpans={true}
+              />
+            ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 };

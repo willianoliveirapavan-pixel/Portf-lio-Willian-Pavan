@@ -5,13 +5,8 @@ import {
   Volume2, 
   VolumeX, 
   Maximize, 
-  Minimize, 
-  RotateCcw, 
-  RotateCw,
-  Sparkles,
-  Smartphone,
-  Monitor,
-  Check
+  Minimize,
+  VideoOff
 } from 'lucide-react';
 import { VideoProject, ThemeMode } from '../types';
 import { extractYouTubeId, getFallbackCover } from '../utils/videoUtils';
@@ -32,9 +27,29 @@ export const CustomVideoPlayer: React.FC<CustomVideoPlayerProps> = ({
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const videoElementRef = useRef<HTMLVideoElement>(null);
 
+  // Helper para converter "mm:ss" ou "hh:mm:ss" em segundos
+  const parseDurationToSeconds = (durationStr?: string): number => {
+    if (!durationStr) return 0;
+    const parts = durationStr.split(':').map(Number);
+    if (parts.length === 2) {
+      return parts[0] * 60 + parts[1];
+    } else if (parts.length === 3) {
+      return parts[0] * 3600 + parts[1] * 60 + parts[2];
+    }
+    return 0;
+  };
+
+  const initialDuration = parseDurationToSeconds(video.duration);
+
+  // Estados de controle do player e lazy loading
+  const [hasStarted, setHasStarted] = useState<boolean>(autoPlay);
+  const [showPoster, setShowPoster] = useState<boolean>(!autoPlay);
+  const [isIframeLoading, setIsIframeLoading] = useState<boolean>(false);
+  const pendingSeekTimeRef = useRef<number | null>(null);
+
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const [currentTime, setCurrentTime] = useState<number>(0);
-  const [duration, setDuration] = useState<number>(0);
+  const [duration, setDuration] = useState<number>(initialDuration);
   const [volume, setVolume] = useState<number>(1);
   const [isMuted, setIsMuted] = useState<boolean>(false);
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
@@ -45,8 +60,38 @@ export const CustomVideoPlayer: React.FC<CustomVideoPlayerProps> = ({
   const [hoverPosition, setHoverPosition] = useState<number>(0);
 
   const controlsTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-  const isYouTube = video.videoSource === 'youtube' || !video.videoSource || video.videoUrl.includes('youtube') || video.videoUrl.includes('youtu.be');
+  
+  const [hasError, setHasError] = useState<boolean>(false);
+
+  const isDrive = video.videoSource === 'drive' || !!(video.videoUrl && (video.videoUrl.includes('drive.google.com') || video.videoUrl.includes('docs.google.com')));
+  const isVimeo = video.videoSource === 'vimeo' || !!(video.videoUrl && video.videoUrl.includes('vimeo.com'));
+  const isMp4 = video.videoSource === 'mp4' || !!(video.videoUrl && (
+    video.videoUrl.toLowerCase().includes('.mp4') || 
+    video.videoUrl.toLowerCase().includes('.webm') || 
+    video.videoUrl.toLowerCase().includes('.ogg') || 
+    video.videoUrl.toLowerCase().includes('.mov') ||
+    video.videoUrl.toLowerCase().includes('.m4v')
+  ));
+  const isYouTube = video.videoSource === 'youtube' || (!video.videoSource && !isVimeo && !isMp4 && !isDrive) || !!(video.videoUrl && (video.videoUrl.includes('youtube') || video.videoUrl.includes('youtu.be')));
+  
   const youtubeId = extractYouTubeId(video.videoUrl) || extractYouTubeId(video.embedUrl);
+  
+  const vimeoId = (() => {
+    if (!video.videoUrl) return null;
+    const match = video.videoUrl.match(/(?:vimeo\.com\/|player\.vimeo\.com\/video\/)(\d+)/);
+    return match ? match[1] : null;
+  })();
+
+  // Resetar estados de erro e reprodução ao trocar de vídeo
+  useEffect(() => {
+    setHasError(false);
+    setIsPlaying(false);
+    setCurrentTime(0);
+    setDuration(0);
+    setHasStarted(false);
+    setShowPoster(true);
+    setIsIframeLoading(false);
+  }, [video.id, video.videoUrl]);
 
   // Formatar segundos em mm:ss
   const formatTime = (secs: number) => {
@@ -73,12 +118,18 @@ export const CustomVideoPlayer: React.FC<CustomVideoPlayerProps> = ({
   // Controlar reprodução (Play / Pause)
   const togglePlay = useCallback(() => {
     if (isYouTube) {
-      if (isPlaying) {
-        sendYouTubeCommand('pauseVideo');
-        setIsPlaying(false);
-      } else {
-        sendYouTubeCommand('playVideo');
+      if (!hasStarted) {
+        setHasStarted(true);
+        setIsIframeLoading(true);
         setIsPlaying(true);
+      } else {
+        if (isPlaying) {
+          sendYouTubeCommand('pauseVideo');
+          setIsPlaying(false);
+        } else {
+          sendYouTubeCommand('playVideo');
+          setIsPlaying(true);
+        }
       }
     } else if (videoElementRef.current) {
       if (isPlaying) {
@@ -89,7 +140,7 @@ export const CustomVideoPlayer: React.FC<CustomVideoPlayerProps> = ({
         setIsPlaying(true);
       }
     }
-  }, [isYouTube, isPlaying, sendYouTubeCommand]);
+  }, [isYouTube, hasStarted, isPlaying, sendYouTubeCommand]);
 
   // Avançar / Retroceder
   const handleSeekRelative = (seconds: number) => {
@@ -100,7 +151,14 @@ export const CustomVideoPlayer: React.FC<CustomVideoPlayerProps> = ({
   const handleSeek = (newTime: number) => {
     setCurrentTime(newTime);
     if (isYouTube) {
-      sendYouTubeCommand('seekTo', [newTime, true]);
+      if (!hasStarted) {
+        pendingSeekTimeRef.current = newTime;
+        setHasStarted(true);
+        setIsIframeLoading(true);
+        setIsPlaying(true);
+      } else {
+        sendYouTubeCommand('seekTo', [newTime, true]);
+      }
     } else if (videoElementRef.current) {
       videoElementRef.current.currentTime = newTime;
     }
@@ -187,6 +245,14 @@ export const CustomVideoPlayer: React.FC<CustomVideoPlayerProps> = ({
             if (typeof data.info.playerState === 'number') {
               // 1 = playing, 2 = paused, 0 = ended
               setIsPlaying(data.info.playerState === 1);
+              
+              // Se o vídeo terminou (estado 0), restauramos a capa original e resetamos
+              if (data.info.playerState === 0) {
+                setShowPoster(true);
+                setHasStarted(false);
+                setIsPlaying(false);
+                setCurrentTime(0);
+              }
             }
           }
         }
@@ -232,9 +298,11 @@ export const CustomVideoPlayer: React.FC<CustomVideoPlayerProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [togglePlay]);
 
-  // Construção de URL limpa do YouTube sem controles nativos, qualidade máxima e sem legendas
-  const embedSourceUrl = youtubeId
-    ? `https://www.youtube-nocookie.com/embed/${youtubeId}?enablejsapi=1&controls=0&modestbranding=1&rel=0&iv_load_policy=3&playsinline=1&fs=0&showinfo=0&disablekb=1&cc_load_policy=0&cc_lang_pref=off&hl=pt-BR&vq=highres&autoplay=${autoPlay ? 1 : 0}&origin=${typeof window !== 'undefined' ? window.location.origin : ''}`
+  // Construção de URL limpa do YouTube ou Vimeo sem controles nativos, qualidade máxima, sem logos ou menus
+  const embedSourceUrl = isYouTube && youtubeId
+    ? `https://www.youtube-nocookie.com/embed/${youtubeId}?enablejsapi=1&controls=0&modestbranding=1&rel=0&iv_load_policy=3&playsinline=1&fs=0&showinfo=0&disablekb=1&cc_load_policy=0&cc_lang_pref=off&hl=pt-BR&autoplay=1&origin=${typeof window !== 'undefined' ? encodeURIComponent(window.location.origin) : ''}`
+    : isVimeo && vimeoId
+    ? `https://player.vimeo.com/video/${vimeoId}?autoplay=1&background=1&controls=0&muted=0&responsive=1`
     : video.embedUrl || video.videoUrl;
 
   const progressPercentage = duration > 0 ? (currentTime / duration) * 100 : 0;
@@ -265,262 +333,241 @@ export const CustomVideoPlayer: React.FC<CustomVideoPlayerProps> = ({
       onMouseMove={handleMouseMove}
       onMouseLeave={() => isPlaying && setShowControls(false)}
       className={`relative group/player bg-black rounded-lg overflow-hidden select-none flex items-center justify-center ${
-        isVertical ? 'max-w-[340px] aspect-[9/16] mx-auto shadow-2xl' : 'w-full aspect-video shadow-2xl'
+        isVertical ? 'w-full max-w-[320px] sm:max-w-[340px] aspect-[9/16] mx-auto shadow-2xl' : 'w-full aspect-video shadow-2xl'
       }`}
     >
-      {/* Elemento de Vídeo Real (YouTube Iframe ou MP4) */}
-      {isYouTube ? (
-        <div className="w-full h-full pointer-events-auto">
-          <iframe
-            ref={iframeRef}
-            src={embedSourceUrl}
-            title={video.title}
-            className="w-full h-full border-0 pointer-events-auto"
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-            onLoad={() => {
-              enforceMaxQualityAndNoSubtitles();
-              setTimeout(enforceMaxQualityAndNoSubtitles, 500);
-            }}
-          />
+      {/* Elemento de Vídeo Real (YouTube Iframe, Vimeo Iframe, Google Drive ou MP4) */}
+      {isYouTube || isVimeo || isDrive ? (
+        <div className="relative w-full h-full pointer-events-auto overflow-hidden bg-black">
+          {/* Cover Poster do Vídeo - Esconde 100% o YouTube inicial e recomendados de fim */}
+          {showPoster && (
+            <div className="absolute inset-0 w-full h-full z-15 flex flex-col items-center justify-center bg-black transition-opacity duration-500">
+              {/* Imagem de Capa do Vídeo */}
+              <img
+                src={video.thumbnailUrl || getFallbackCover(video.category, video.format)}
+                alt={video.title}
+                className="absolute inset-0 w-full h-full object-cover opacity-80 transition-transform duration-700 group-hover/player:scale-103"
+                referrerPolicy="no-referrer"
+              />
+              {/* Gradiente de Profundidade */}
+              <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-black/60" />
+              
+              {/* Botão de Play Compacto e Elegante (Estética Melzita.App) */}
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setHasStarted(true);
+                  setIsIframeLoading(true);
+                  setIsPlaying(true);
+                }}
+                className="relative z-20 w-12 h-12 rounded-full bg-zinc-900/90 hover:bg-white text-white hover:text-black flex items-center justify-center border border-white/10 hover:border-white transition-all duration-300 shadow-2xl hover:scale-105 active:scale-95 group/playbtn cursor-pointer"
+                disabled={isIframeLoading}
+              >
+                {isIframeLoading ? (
+                  <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                ) : (
+                  <Play className="w-4 h-4 fill-current translate-x-0.5" />
+                )}
+              </button>
+            </div>
+          )}
+
+          {/* Iframe: Só carrega se hasStarted for true */}
+          {hasStarted && (
+            <>
+              {/* Camada Transparente de Clique no Meio para Play/Pause */}
+              {!isDrive && (
+                <div 
+                  onClick={togglePlay} 
+                  className="absolute inset-0 cursor-pointer z-10"
+                />
+              )}
+              <iframe
+                ref={iframeRef}
+                src={embedSourceUrl}
+                title="player"
+                className={`absolute border-0 origin-center ${
+                  isYouTube 
+                    ? "w-[102%] h-[116%] left-[-1%] top-[-8%] pointer-events-none" 
+                    : "w-full h-full left-0 top-0 pointer-events-auto"
+                }`}
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                allowFullScreen
+                loading="eager"
+                onLoad={() => {
+                  setIsIframeLoading(false);
+                  setShowPoster(false);
+                  enforceMaxQualityAndNoSubtitles();
+                  if (isYouTube) {
+                    setTimeout(() => {
+                      enforceMaxQualityAndNoSubtitles();
+                      sendYouTubeCommand('playVideo');
+                      if (pendingSeekTimeRef.current !== null) {
+                        sendYouTubeCommand('seekTo', [pendingSeekTimeRef.current, true]);
+                        pendingSeekTimeRef.current = null;
+                      }
+                    }, 200);
+                  }
+                }}
+              />
+            </>
+          )}
         </div>
       ) : (
-        <video
-          ref={videoElementRef}
-          src={video.embedUrl || video.videoUrl}
-          poster={video.thumbnailUrl || getFallbackCover(video.category, video.format)}
-          autoPlay={autoPlay}
-          playsInline
-          className="w-full h-full object-contain"
-          onLoadedMetadata={() => {
-            enforceMaxQualityAndNoSubtitles();
-          }}
-          onTimeUpdate={() => {
-            if (videoElementRef.current) {
-              setCurrentTime(videoElementRef.current.currentTime);
-              setDuration(videoElementRef.current.duration || 0);
-            }
-          }}
-          onPlay={() => {
-            setIsPlaying(true);
-            enforceMaxQualityAndNoSubtitles();
-          }}
-          onPause={() => setIsPlaying(false)}
-          onEnded={() => setIsPlaying(false)}
+        <div className="relative w-full h-full bg-black flex items-center justify-center">
+          {hasError ? (
+            <div className="absolute inset-0 flex flex-col items-center justify-center bg-zinc-950 p-6 text-center z-15">
+              <VideoOff className="w-8 h-8 text-zinc-600 mb-3" />
+              <p className="text-xs font-mono text-zinc-500 max-w-xs leading-relaxed">
+                Fonte ou formato de vídeo próprio incompatível. Utilize links diretos MP4 ou integrações oficiais.
+              </p>
+            </div>
+          ) : (
+            <video
+              ref={videoElementRef}
+              src={video.embedUrl || video.videoUrl}
+              poster={video.thumbnailUrl || getFallbackCover(video.category, video.format)}
+              autoPlay={autoPlay}
+              playsInline
+              className="w-full h-full object-contain"
+              onError={() => {
+                console.log("Ignored unhandled media loading error; showing customized fallback error element.");
+                setHasError(true);
+              }}
+              onLoadedMetadata={() => {
+                enforceMaxQualityAndNoSubtitles();
+              }}
+              onTimeUpdate={() => {
+                if (videoElementRef.current) {
+                  setCurrentTime(videoElementRef.current.currentTime);
+                  setDuration(videoElementRef.current.duration || 0);
+                }
+              }}
+              onPlay={() => {
+                setIsPlaying(true);
+                enforceMaxQualityAndNoSubtitles();
+              }}
+              onPause={() => setIsPlaying(false)}
+              onEnded={() => setIsPlaying(false)}
+            />
+          )}
+        </div>
+      )}
+
+      {/* Camada Transparente de Clique no Meio para Play/Pause (Ativa em MP4/HTML5) */}
+      {!(isYouTube || isVimeo || isDrive) && !hasError && (
+        <div 
+          onClick={togglePlay} 
+          className="absolute inset-0 cursor-pointer z-10"
         />
       )}
 
-      {/* Camada Transparente de Clique no Meio para Play/Pause */}
-      <div 
-        onClick={togglePlay} 
-        className="absolute inset-0 cursor-pointer z-10"
-        title="Clique para reproduzir / pausar"
-      />
-
-      {/* Barra Superior Branded (Willian Pavan Studio Player) */}
-      <div
-        className={`absolute top-0 inset-x-0 p-3 sm:p-4 bg-gradient-to-b from-black/80 via-black/40 to-transparent flex items-center justify-between z-20 pointer-events-none transition-opacity duration-300 ${
-          showControls ? 'opacity-100' : 'opacity-0'
-        }`}
-      >
-        <div className="flex items-center gap-2 pointer-events-auto">
-          <div className="w-5 h-5 rounded bg-white/15 backdrop-blur-md flex items-center justify-center text-white border border-white/20">
-            <Sparkles className="w-3 h-3 text-white fill-white" />
-          </div>
-          <div>
-            <span className="text-[10px] font-mono uppercase tracking-widest text-white/90 font-bold block leading-none">
-              Willian Pavan • Player Oficial
-            </span>
-            <span className="text-[9px] font-mono text-white/50 block truncate max-w-[200px] sm:max-w-xs mt-0.5">
-              {video.title}
-            </span>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-1.5 pointer-events-auto">
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[9px] font-mono uppercase tracking-wider bg-white/10 text-white/90 border border-white/15 backdrop-blur-md">
-            {isVertical ? (
-              <>
-                <Smartphone className="w-2.5 h-2.5" />
-                <span>9:16 Reel</span>
-              </>
-            ) : (
-              <>
-                <Monitor className="w-2.5 h-2.5" />
-                <span>16:9 4K</span>
-              </>
-            )}
-          </span>
-        </div>
-      </div>
-
-      {/* Barra de Controles Inferior Customizada do Site */}
-      <div
-        className={`absolute bottom-0 inset-x-0 p-3 sm:p-4 bg-gradient-to-t from-black/95 via-black/80 to-transparent flex flex-col gap-2 z-20 transition-opacity duration-300 ${
-          showControls ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
-        }`}
-      >
-        {/* Barra de Progresso / Timeline Customizada Interativa */}
+      {/* Barra de Controles Inferior Customizada do Site - Ultra Clean e Discreta */}
+      {!isDrive && (
         <div
-          className="relative w-full h-2 group/timeline cursor-pointer flex items-center"
-          onMouseEnter={() => setIsHoveringTimeline(true)}
-          onMouseLeave={() => setIsHoveringTimeline(false)}
-          onMouseMove={(e) => {
-            const rect = e.currentTarget.getBoundingClientRect();
-            const pos = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-            setHoverPosition(pos);
-          }}
-          onClick={(e) => {
-            const rect = e.currentTarget.getBoundingClientRect();
-            const clickPos = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-            const newTime = clickPos * (duration || 100);
-            handleSeek(newTime);
-          }}
+          className={`absolute bottom-0 inset-x-0 p-3 sm:p-4 bg-gradient-to-t from-black/80 via-black/30 to-transparent flex flex-col gap-2.5 z-20 transition-opacity duration-300 ${
+            showControls ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
+          }`}
         >
-          {/* Fundo da barra */}
-          <div className="w-full h-1 bg-white/20 rounded-full overflow-hidden group-hover/timeline:h-1.5 transition-all">
-            {/* Progresso reproduzido */}
-            <div
-              className="h-full bg-white transition-all rounded-full"
-              style={{ width: `${progressPercentage}%` }}
-            />
-          </div>
-
-          {/* Marcador deslizante */}
+          {/* Barra de Progresso / Timeline Customizada Interativa */}
           <div
-            className="absolute w-3 h-3 bg-white rounded-full shadow-md transform -translate-x-1/2 opacity-0 group-hover/timeline:opacity-100 transition-opacity"
-            style={{ left: `${progressPercentage}%` }}
-          />
-
-          {/* Tooltip de tempo no hover da barra */}
-          {isHoveringTimeline && duration > 0 && (
-            <div
-              className="absolute -top-7 px-1.5 py-0.5 rounded bg-black text-white text-[9px] font-mono tracking-wider border border-white/20 transform -translate-x-1/2 pointer-events-none"
-              style={{ left: `${hoverPosition * 100}%` }}
-            >
-              {formatTime(hoverPosition * duration)}
-            </div>
-          )}
-        </div>
-
-        {/* Botões de Ação Inferiores */}
-        <div className="flex items-center justify-between text-white text-xs">
-          {/* Lado Esquerdo: Play/Pause, Rewind, Forward, Volume e Tempo */}
-          <div className="flex items-center gap-2 sm:gap-3">
-            <button
-              onClick={togglePlay}
-              className="p-1.5 rounded-md hover:bg-white/15 transition-colors"
-              title={isPlaying ? 'Pausar (Espaço)' : 'Reproduzir (Espaço)'}
-            >
-              {isPlaying ? (
-                <Pause className="w-4 h-4 fill-current" />
-              ) : (
-                <Play className="w-4 h-4 fill-current" />
-              )}
-            </button>
-
-            {/* Retroceder 10s */}
-            <button
-              onClick={() => handleSeekRelative(-10)}
-              className="p-1 rounded hover:bg-white/15 text-white/70 hover:text-white transition-colors"
-              title="Voltar 10s"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-            </button>
-
-            {/* Avançar 10s */}
-            <button
-              onClick={() => handleSeekRelative(10)}
-              className="p-1 rounded hover:bg-white/15 text-white/70 hover:text-white transition-colors"
-              title="Avançar 10s"
-            >
-              <RotateCw className="w-3.5 h-3.5" />
-            </button>
-
-            {/* Controle de Volume */}
-            <div className="flex items-center gap-1.5 group/vol">
-              <button
-                onClick={toggleMute}
-                className="p-1 rounded hover:bg-white/15 text-white/80 hover:text-white transition-colors"
-                title={isMuted ? 'Desmutar (M)' : 'Mutar (M)'}
-              >
-                {isMuted || volume === 0 ? (
-                  <VolumeX className="w-4 h-4" />
-                ) : (
-                  <Volume2 className="w-4 h-4" />
-                )}
-              </button>
-              <input
-                type="range"
-                min="0"
-                max="1"
-                step="0.05"
-                value={isMuted ? 0 : volume}
-                onChange={(e) => handleVolumeChange(parseFloat(e.target.value))}
-                className="w-12 sm:w-16 h-1 bg-white/30 accent-white rounded cursor-pointer hidden sm:inline-block"
+            className="relative w-full h-2 group/timeline cursor-pointer flex items-center"
+            onMouseEnter={() => setIsHoveringTimeline(true)}
+            onMouseLeave={() => setIsHoveringTimeline(false)}
+            onMouseMove={(e) => {
+              const rect = e.currentTarget.getBoundingClientRect();
+              const pos = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+              setHoverPosition(pos);
+            }}
+            onClick={(e) => {
+              const rect = e.currentTarget.getBoundingClientRect();
+              const clickPos = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+              const newTime = clickPos * (duration || 100);
+              handleSeek(newTime);
+            }}
+          >
+            {/* Fundo da barra */}
+            <div className="w-full h-[2px] bg-white/20 rounded-full overflow-hidden group-hover/timeline:h-1 transition-all">
+              {/* Progresso reproduzido */}
+              <div
+                className="h-full bg-white transition-all rounded-full"
+                style={{ width: `${progressPercentage}%` }}
               />
             </div>
 
-            {/* Contador de Tempo */}
-            <div className="text-[10px] font-mono text-white/80 tracking-wider pl-1">
-              <span>{formatTime(currentTime)}</span>
-              <span className="text-white/40 mx-1">/</span>
-              <span className="text-white/60">
-                {duration > 0 ? formatTime(duration) : video.duration || '00:00'}
-              </span>
-            </div>
+            {/* Marcador deslizante */}
+            <div
+              className="absolute w-2.5 h-2.5 bg-white rounded-full shadow-md transform -translate-x-1/2 opacity-0 group-hover/timeline:opacity-100 transition-opacity"
+              style={{ left: `${progressPercentage}%` }}
+            />
+
+            {/* Tooltip de tempo no hover da barra */}
+            {isHoveringTimeline && duration > 0 && (
+              <div
+                className="absolute -top-7 px-1.5 py-0.5 rounded bg-black text-white text-[9px] font-mono tracking-wider border border-white/25 transform -translate-x-1/2 pointer-events-none"
+                style={{ left: `${hoverPosition * 100}%` }}
+              >
+                {formatTime(hoverPosition * duration)}
+              </div>
+            )}
           </div>
 
-          {/* Lado Direito: Velocidade, Selo de Resolução e Tela Cheia */}
-          <div className="flex items-center gap-2 sm:gap-3">
-            {/* Seletor de Velocidade */}
-            <div className="relative">
+          {/* Botões de Ação Inferiores */}
+          <div className="flex items-center justify-between text-white text-xs px-0.5">
+            {/* Lado Esquerdo: Play/Pause, Volume e Tempo */}
+            <div className="flex items-center gap-2.5">
               <button
-                onClick={() => setShowSpeedMenu(!showSpeedMenu)}
-                className="px-2 py-0.5 rounded text-[10px] font-mono border border-white/20 hover:bg-white/15 text-white/90 transition-colors"
-                title="Velocidade de Reprodução"
+                onClick={togglePlay}
+                className="p-1 rounded-md hover:bg-white/10 transition-colors"
               >
-                {playbackRate}x
+                {isPlaying ? (
+                  <Pause className="w-4 h-4 fill-current" />
+                ) : (
+                  <Play className="w-4 h-4 fill-current" />
+                )}
               </button>
 
-              {showSpeedMenu && (
-                <div className="absolute bottom-full right-0 mb-2 py-1 bg-zinc-900/95 border border-white/20 rounded-md shadow-xl backdrop-blur-md z-30 min-w-[70px]">
-                  {[0.5, 0.75, 1, 1.25, 1.5, 2].map((rate) => (
-                    <button
-                      key={rate}
-                      onClick={() => changeSpeed(rate)}
-                      className={`w-full text-left px-2.5 py-1 text-[10px] font-mono flex items-center justify-between hover:bg-white/10 ${
-                        playbackRate === rate ? 'text-white font-bold bg-white/15' : 'text-white/70'
-                      }`}
-                    >
-                      <span>{rate}x</span>
-                      {playbackRate === rate && <Check className="w-2.5 h-2.5" />}
-                    </button>
-                  ))}
-                </div>
-              )}
+              {/* Controle de Volume */}
+              <div className="flex items-center gap-1">
+                <button
+                  onClick={toggleMute}
+                  className="p-1 rounded-md hover:bg-white/10 text-white/80 hover:text-white transition-colors"
+                >
+                  {isMuted || volume === 0 ? (
+                    <VolumeX className="w-4 h-4" />
+                  ) : (
+                    <Volume2 className="w-4 h-4" />
+                  )}
+                </button>
+              </div>
+
+              {/* Contador de Tempo */}
+              <div className="text-[10px] font-mono text-white/60 tracking-wider">
+                <span>{formatTime(currentTime)}</span>
+                <span className="text-white/30 mx-1">/</span>
+                <span className="text-white/50">
+                  {duration > 0 ? formatTime(duration) : video.duration || '00:00'}
+                </span>
+              </div>
             </div>
 
-            {/* Badge de Qualidade Máxima e Sem Legendas */}
-            <span className="hidden sm:inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-mono bg-white/10 border border-white/15 text-white/90">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-              <span>Qualidade Máx (1080p/4K)</span>
-            </span>
-
-            {/* Botão de Tela Cheia */}
-            <button
-              onClick={toggleFullscreen}
-              className="p-1 rounded hover:bg-white/15 text-white/80 hover:text-white transition-colors"
-              title="Tela cheia (F)"
-            >
-              {isFullscreen ? (
-                <Minimize className="w-4 h-4" />
-              ) : (
-                <Maximize className="w-4 h-4" />
-              )}
-            </button>
+            {/* Lado Direito: Tela Cheia */}
+            <div className="flex items-center">
+              {/* Botão de Tela Cheia */}
+              <button
+                onClick={toggleFullscreen}
+                className="p-1 rounded-md hover:bg-white/10 text-white/80 hover:text-white transition-colors"
+              >
+                {isFullscreen ? (
+                  <Minimize className="w-4 h-4" />
+                ) : (
+                  <Maximize className="w-4 h-4" />
+                )}
+              </button>
+            </div>
           </div>
         </div>
-      </div>
+      )}
     </div>
   );
 };

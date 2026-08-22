@@ -6,7 +6,8 @@ import {
   ShieldCheck,
   CheckCircle2,
   FileCheck,
-  Lock
+  Lock,
+  Unlock
 } from 'lucide-react';
 import { EditorProfile, ThemeMode } from '../types';
 
@@ -16,6 +17,8 @@ interface FooterProps {
   onOpenSecurityRules: () => void;
   onOpenLegalNotice?: () => void;
   theme: ThemeMode;
+  isAdmin?: boolean;
+  onOpenAdminModal?: () => void;
 }
 
 export const Footer: React.FC<FooterProps> = ({
@@ -23,6 +26,8 @@ export const Footer: React.FC<FooterProps> = ({
   onOpenContactModal,
   onOpenLegalNotice,
   theme,
+  isAdmin = false,
+  onOpenAdminModal,
 }) => {
   const isDark = theme === 'dark';
 
@@ -227,7 +232,11 @@ export const Footer: React.FC<FooterProps> = ({
           }`}
         >
           <div className="flex flex-wrap items-center gap-3">
-            <p>
+            <p 
+              className="cursor-pointer select-none"
+              onDoubleClick={onOpenAdminModal}
+              title={isAdmin ? "Modo Editor Ativo" : "Willian Pavan - Portfólio (Clique 2x para Acesso Restrito)"}
+            >
               © {new Date().getFullYear()} {profile.name} • Portfólio de Edição de Vídeo
             </p>
             {onOpenLegalNotice && (
@@ -245,7 +254,18 @@ export const Footer: React.FC<FooterProps> = ({
             )}
           </div>
 
-          <div className="flex items-center gap-6">
+          <div className="flex items-center gap-4">
+            {isAdmin && onOpenAdminModal && (
+              <button
+                onClick={onOpenAdminModal}
+                className="inline-flex items-center gap-1.5 transition-colors font-mono text-emerald-500 hover:text-emerald-400 font-bold"
+                title="Gerenciar Modo Editor"
+              >
+                <Unlock className="w-3.5 h-3.5 text-emerald-500" />
+                <span>Editor Ativo</span>
+              </button>
+            )}
+
             <button
               onClick={scrollToTop}
               className={`inline-flex items-center gap-1 transition-colors ${

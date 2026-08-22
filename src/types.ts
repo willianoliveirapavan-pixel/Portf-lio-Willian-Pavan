@@ -1,5 +1,5 @@
 export type VideoFormat = 'horizontal' | 'vertical'; // 16:9 or 9:16
-export type VideoSourceType = 'youtube' | 'vimeo' | 'mp4';
+export type VideoSourceType = 'youtube' | 'vimeo' | 'mp4' | 'drive';
 
 export type ThemeMode = 'dark' | 'light';
 
@@ -29,6 +29,8 @@ export interface VideoProject {
   tags?: string[]; // Técnicas: 'Color Grading', 'Sound Design', 'Dynamic Subtitles', etc.
   viewsCount?: string;
   featured?: boolean;
+  isRecommendation?: boolean;
+  isRecent?: boolean;
 }
 
 export type SortOrder = 'chronological_asc' | 'chronological_desc' | 'title_asc';

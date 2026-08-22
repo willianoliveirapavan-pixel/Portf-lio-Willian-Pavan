@@ -26,6 +26,7 @@ interface VideoCardProps {
   onEditVideo?: (video: VideoProject) => void;
   onDeleteVideo?: (id: string) => void;
   theme: ThemeMode;
+  disableSpans?: boolean;
 }
 
 export const VideoCard: React.FC<VideoCardProps> = ({
@@ -34,12 +35,23 @@ export const VideoCard: React.FC<VideoCardProps> = ({
   onEditVideo,
   onDeleteVideo,
   theme,
+  disableSpans = false,
 }) => {
   const isDark = theme === 'dark';
   const isVertical = video.format === 'vertical';
   const formattedDate = formatDateStrict(video.date);
 
   const [confirmDelete, setConfirmDelete] = useState(false);
+
+  // Auto-reset confirmDelete state after 4 seconds of inactivity
+  useEffect(() => {
+    if (confirmDelete) {
+      const timer = setTimeout(() => {
+        setConfirmDelete(false);
+      }, 4000);
+      return () => clearTimeout(timer);
+    }
+  }, [confirmDelete]);
 
   const youtubeId = extractYouTubeId(video.videoUrl) || extractYouTubeId(video.embedUrl);
   
@@ -103,7 +115,11 @@ export const VideoCard: React.FC<VideoCardProps> = ({
     <div
       id={`video-card-${video.id}`}
       className={`group relative flex flex-col rounded-lg overflow-hidden border transition-all duration-300 ease-out transform hover:-translate-y-1.5 hover:scale-[1.018] active:scale-[0.99] will-change-transform ${
-        isVertical ? 'row-span-1' : ''
+        disableSpans
+          ? 'w-full'
+          : isVertical
+            ? 'col-span-6 md:col-span-4 lg:col-span-3'
+            : 'col-span-12 md:col-span-6 lg:col-span-4'
       } ${
         isDark
           ? 'bg-[#0a0a0a] border-white/10 hover:border-white/30 hover:shadow-[0_16px_32px_-8px_rgba(0,0,0,0.8)]'
@@ -132,19 +148,28 @@ export const VideoCard: React.FC<VideoCardProps> = ({
 
         {/* Badges Superiores: Formato e Duração com Fade Suave */}
         <div className="absolute top-3 left-3 right-3 flex items-center justify-between pointer-events-none transition-all duration-300 group-hover:translate-y-[-2px]">
-          <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[10px] font-mono uppercase tracking-widest bg-black/80 text-white border border-white/20 backdrop-blur-md transition-colors duration-300 group-hover:border-white/40">
-            {isVertical ? (
-              <>
-                <Smartphone className="w-3 h-3 text-white/80" />
-                <span>9:16 • Vertical</span>
-              </>
-            ) : (
-              <>
-                <Monitor className="w-3 h-3 text-white/80" />
-                <span>16:9 • Horizontal</span>
-              </>
+          <div className="flex items-center gap-1.5">
+            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[10px] font-mono uppercase tracking-widest bg-black/80 text-white border border-white/20 backdrop-blur-md transition-colors duration-300 group-hover:border-white/40">
+              {isVertical ? (
+                <>
+                  <Smartphone className="w-3 h-3 text-white/80" />
+                  <span>9:16 • Vertical</span>
+                </>
+              ) : (
+                <>
+                  <Monitor className="w-3 h-3 text-white/80" />
+                  <span>16:9 • Horizontal</span>
+                </>
+              )}
+            </span>
+
+            {video.isRecent && (
+              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-mono font-bold uppercase tracking-wider bg-amber-500 text-black border border-amber-400 shadow-[0_0_12px_rgba(245,158,11,0.6)] animate-pulse">
+                <Sparkles className="w-2.5 h-2.5 fill-amber-950 text-amber-950" />
+                <span>Último</span>
+              </span>
             )}
-          </span>
+          </div>
 
           {video.duration && (
             <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono font-medium bg-black/80 text-white/90 backdrop-blur-xs border border-white/20">
@@ -163,9 +188,14 @@ export const VideoCard: React.FC<VideoCardProps> = ({
 
         {/* Categoria e Subcategoria sobreposta no canto inferior da thumb */}
         <div className="absolute bottom-2.5 left-3 right-3 flex items-center gap-1.5 pointer-events-none overflow-hidden">
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono uppercase tracking-wider bg-black/85 text-white/90 border border-white/10 backdrop-blur-xs truncate">
-            <span>{video.category}</span>
-            {video.subcategory && (
+          <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono uppercase tracking-wider backdrop-blur-xs truncate border ${
+            video.isRecommendation
+              ? 'bg-emerald-950/90 text-emerald-300 border-emerald-500/30'
+              : 'bg-black/85 text-white/90 border-white/10'
+          }`}>
+            {video.isRecommendation && <Sparkles className="w-2.5 h-2.5 text-emerald-400" />}
+            <span>{video.isRecommendation ? 'Recomendado' : video.category}</span>
+            {!video.isRecommendation && video.subcategory && (
               <>
                 <span className="text-white/40 font-sans">›</span>
                 <span className="text-emerald-400 font-semibold">{video.subcategory}</span>
@@ -278,7 +308,6 @@ export const VideoCard: React.FC<VideoCardProps> = ({
             {onDeleteVideo && (
               <button
                 type="button"
-                onMouseLeave={() => setConfirmDelete(false)}
                 onClick={(e) => {
                   e.stopPropagation();
                   if (confirmDelete) {

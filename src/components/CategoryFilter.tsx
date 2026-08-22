@@ -225,7 +225,7 @@ export const CategoryFilter: React.FC<CategoryFilterProps> = ({
               id="video-search-input"
               type="text"
               placeholder="Buscar por título, cliente, software, tag..."
-              value={searchQuery}
+              value={searchQuery || ''}
               onFocus={() => setIsSearchFocused(true)}
               onBlur={() => setIsSearchFocused(false)}
               onChange={handleSearchInputChange}

@@ -8,6 +8,7 @@ import { EditVideoModal } from './components/EditVideoModal';
 import { ContactModal } from './components/ContactModal';
 import { SecurityRulesModal } from './components/SecurityRulesModal';
 import { LegalNoticeModal } from './components/LegalNoticeModal';
+import { AdminLoginModal } from './components/AdminLoginModal';
 import { Footer } from './components/Footer';
 import { 
   VideoProject, 
@@ -33,12 +34,15 @@ import {
 import { 
   Sparkles, 
   Sun,
-  Moon
+  Moon,
+  ArrowUp
 } from 'lucide-react';
+import { motion, AnimatePresence } from 'motion/react';
 
 const STORAGE_KEY_THEME = 'melzita_theme_mode_v2';
 const STORAGE_KEY_PREFS = 'video_portfolio_user_preferences_v2';
 const STORAGE_KEY_VIDEOS_CACHE = 'video_portfolio_cache_v2';
+const STORAGE_KEY_ADMIN = 'melzita_admin_session_v2';
 
 // Função auxiliar para garantir que todo vídeo tenha uma capa válida
 const ensureVideoThumbnail = (video: VideoProject): VideoProject => {
@@ -171,12 +175,66 @@ export default function App() {
         if (parsed.sortOrder) return parsed.sortOrder;
       }
     } catch {}
-    return 'chronological_asc'; // Padrão: Cronológico crescente dd-mm-aaaa
+    return 'chronological_desc'; // Padrão: Cronológico decrescente dd-mm-aaaa (Mais Novos Adicionados)
   });
 
   const [formatFilter, setFormatFilter] = useState<'all' | VideoFormat>('all');
   const [searchQuery, setSearchQuery] = useState('');
 
+  // Controle de Acesso do Administrador / Editor (Visitantes vêm como false por padrão)
+  const [isAdmin, setIsAdmin] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(STORAGE_KEY_ADMIN) === 'true';
+    } catch {
+      return false;
+    }
+  });
+
+  const [isAdminModalOpen, setIsAdminModalOpen] = useState(false);
+  const [showScrollTop, setShowScrollTop] = useState(false);
+
+  // Monitoramento de rolagem para o botão de voltar ao topo (primeira rolagem > 80px)
+  useEffect(() => {
+    const handleScroll = () => {
+      setShowScrollTop(window.scrollY > 80);
+    };
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  const handleLoginAdminSuccess = () => {
+    setIsAdmin(true);
+    try {
+      localStorage.setItem(STORAGE_KEY_ADMIN, 'true');
+    } catch {}
+  };
+
+  const handleLogoutAdmin = () => {
+    setIsAdmin(false);
+    try {
+      localStorage.removeItem(STORAGE_KEY_ADMIN);
+    } catch {}
+  };
+
+  // Listener para ativar o modal de login via URL (?admin=true) ou atalho Ctrl+Shift+A
+  useEffect(() => {
+    // 1. Checa se veio ?admin=true ou ?editor=1 na URL
+    const searchParams = new URLSearchParams(window.location.search);
+    if (searchParams.has('admin') || searchParams.has('editor') || searchParams.has('login')) {
+      setIsAdminModalOpen(true);
+    }
+
+    // 2. Atalho de teclado: Ctrl + Shift + A (ou Cmd + Shift + A)
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'a') {
+        e.preventDefault();
+        setIsAdminModalOpen((prev) => !prev);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
   // Modais
   const [selectedVideo, setSelectedVideo] = useState<VideoProject | null>(null);
   const [editingVideo, setEditingVideo] = useState<VideoProject | null>(null);
@@ -447,12 +505,18 @@ export default function App() {
           : 'bg-[#FAFAFA] text-zinc-900 selection:bg-zinc-900 selection:text-white'
       }`}
     >
-      {/* Cabeçalho Minimalista com suporte a tema */}
+      {/* Cabeçalho Minimalista com suporte a tema e permissões de Admin */}
       <Header
         profile={profile}
         theme={theme}
         onToggleTheme={toggleTheme}
-        onOpenAddModal={() => setIsAddModalOpen(true)}
+        onOpenAddModal={() => {
+          if (isAdmin) {
+            setIsAddModalOpen(true);
+          } else {
+            setIsAdminModalOpen(true);
+          }
+        }}
         onOpenContactModal={() => {
           setContactReferenceVideo(null);
           setIsContactModalOpen(true);
@@ -460,6 +524,8 @@ export default function App() {
         onOpenSecurityRules={() => setIsSecurityModalOpen(true)}
         onOpenLegalNotice={() => setIsLegalNoticeModalOpen(true)}
         totalVideosCount={videos.length}
+        isAdmin={isAdmin}
+        onOpenAdminModal={() => setIsAdminModalOpen(true)}
       />
 
       {/* Conteúdo Principal */}
@@ -489,14 +555,22 @@ export default function App() {
         {/* Grid de Vídeos Inteligente (Horizontal 16:9 e Vertical 9:16) */}
         <VideoGrid
           videos={filteredAndSortedVideos}
+          allVideos={videos}
           selectedCategory={selectedCategory}
           onSelectVideo={setSelectedVideo}
-          onEditVideo={(video) => setEditingVideo(video)}
-          onDeleteVideo={handleDeleteVideo}
+          onEditVideo={isAdmin ? (video) => setEditingVideo(video) : undefined}
+          onDeleteVideo={isAdmin ? handleDeleteVideo : undefined}
           sortOrder={sortOrder}
-          onOpenAddModal={() => setIsAddModalOpen(true)}
+          onOpenAddModal={() => {
+            if (isAdmin) {
+              setIsAddModalOpen(true);
+            } else {
+              setIsAdminModalOpen(true);
+            }
+          }}
           isLoading={isInitialLoading}
           theme={theme}
+          isAdmin={isAdmin}
         />
       </main>
 
@@ -510,16 +584,16 @@ export default function App() {
         onOpenSecurityRules={() => setIsSecurityModalOpen(true)}
         onOpenLegalNotice={() => setIsLegalNoticeModalOpen(true)}
         theme={theme}
+        isAdmin={isAdmin}
+        onOpenAdminModal={() => setIsAdminModalOpen(true)}
       />
 
       {/* Modais da Aplicação */}
       <VideoModal
         video={selectedVideo}
         onClose={() => setSelectedVideo(null)}
-        onEditVideo={(video) => {
-          setEditingVideo(video);
-        }}
-        onDeleteVideo={handleDeleteVideo}
+        onEditVideo={isAdmin ? (video) => setEditingVideo(video) : undefined}
+        onDeleteVideo={isAdmin ? handleDeleteVideo : undefined}
         onOpenContactModal={(referenceVideo) => {
           setSelectedVideo(null);
           setContactReferenceVideo(referenceVideo || selectedVideo || null);
@@ -533,7 +607,7 @@ export default function App() {
         isOpen={Boolean(editingVideo)}
         onClose={() => setEditingVideo(null)}
         onUpdateVideo={handleUpdateVideo}
-        onDeleteVideo={handleDeleteVideo}
+        onDeleteVideo={isAdmin ? handleDeleteVideo : undefined}
         existingCategories={categories}
         theme={theme}
       />
@@ -543,6 +617,7 @@ export default function App() {
         onClose={() => setIsAddModalOpen(false)}
         onAddVideo={handleAddVideo}
         existingCategories={categories}
+        existingVideos={videos}
         theme={theme}
       />
 
@@ -569,6 +644,39 @@ export default function App() {
         profile={profile}
         theme={theme}
       />
+
+      <AdminLoginModal
+        isOpen={isAdminModalOpen}
+        onClose={() => setIsAdminModalOpen(false)}
+        isAdmin={isAdmin}
+        onLoginSuccess={handleLoginAdminSuccess}
+        onLogout={handleLogoutAdmin}
+        theme={theme}
+      />
+
+      {/* Botão Flutuante de Voltar ao Topo */}
+      <AnimatePresence>
+        {showScrollTop && (
+          <motion.button
+            key="scroll-to-top"
+            initial={{ opacity: 0, scale: 0.8, y: 20 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.8, y: 20 }}
+            whileHover={{ scale: 1.06 }}
+            whileTap={{ scale: 0.95 }}
+            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+            id="floating-scroll-to-top"
+            className={`fixed bottom-6 right-6 z-50 flex items-center justify-center w-11 h-11 rounded-full cursor-pointer transition-colors duration-300 ${
+              theme === 'dark'
+                ? 'bg-zinc-950/95 text-zinc-300 border border-white/10 hover:border-emerald-500 hover:text-white shadow-[0_0_15px_rgba(0,0,0,0.5)]'
+                : 'bg-white/95 text-zinc-700 border border-zinc-200 hover:border-emerald-600 hover:text-zinc-900 shadow-[0_4px_12px_rgba(0,0,0,0.08)]'
+            }`}
+            title="Voltar ao Topo"
+          >
+            <ArrowUp className="w-5 h-5" />
+          </motion.button>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

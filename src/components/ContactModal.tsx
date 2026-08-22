@@ -186,7 +186,7 @@ Vi seu portfólio e quero um vídeo com esse padrão de qualidade!`;
             <input
               type="text"
               placeholder="Ex: Pedro / Canal TechDaily"
-              value={clientName}
+              value={clientName || ''}
               onChange={(e) => setClientName(e.target.value)}
               className={`w-full px-3.5 py-2.5 border rounded-md focus:outline-none transition-colors ${
                 isDark
@@ -206,7 +206,7 @@ Vi seu portfólio e quero um vídeo com esse padrão de qualidade!`;
                 Tipo de Vídeo
               </label>
               <select
-                value={projectType}
+                value={projectType || ''}
                 onChange={(e) => setProjectType(e.target.value)}
                 className={`w-full px-3.5 py-2.5 border rounded-md focus:outline-none transition-colors font-mono ${
                   isDark
@@ -236,7 +236,7 @@ Vi seu portfólio e quero um vídeo com esse padrão de qualidade!`;
                 Volume Estimado
               </label>
               <select
-                value={videoQuantity}
+                value={videoQuantity || ''}
                 onChange={(e) => setVideoQuantity(e.target.value)}
                 className={`w-full px-3.5 py-2.5 border rounded-md focus:outline-none transition-colors font-mono ${
                   isDark
@@ -263,7 +263,7 @@ Vi seu portfólio e quero um vídeo com esse padrão de qualidade!`;
             <textarea
               rows={3}
               placeholder="Ex: Quero cortes dinâmicos com legendas animadas, trilha sonora imersiva e sound design no mesmo estilo do vídeo..."
-              value={projectDetails}
+              value={projectDetails || ''}
               onChange={(e) => setProjectDetails(e.target.value)}
               className={`w-full px-3.5 py-2.5 border rounded-md focus:outline-none transition-colors resize-none ${
                 isDark

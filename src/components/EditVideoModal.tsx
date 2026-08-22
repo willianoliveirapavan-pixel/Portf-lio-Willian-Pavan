@@ -72,6 +72,16 @@ export const EditVideoModal: React.FC<EditVideoModalProps> = ({
   const [successMsg, setSuccessMsg] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
 
+  // Auto-reset confirmDelete state after 4 seconds of inactivity
+  useEffect(() => {
+    if (confirmDelete) {
+      const timer = setTimeout(() => {
+        setConfirmDelete(false);
+      }, 4000);
+      return () => clearTimeout(timer);
+    }
+  }, [confirmDelete]);
+
   // Preencher os campos quando o vídeo selecionado for alterado
   useEffect(() => {
     setConfirmDelete(false);
@@ -877,7 +887,6 @@ export const EditVideoModal: React.FC<EditVideoModalProps> = ({
                     setConfirmDelete(true);
                   }
                 }}
-                onMouseLeave={() => setConfirmDelete(false)}
                 className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-md text-xs font-mono uppercase tracking-wider border transition-all ${
                   confirmDelete
                     ? 'bg-rose-600 text-white border-rose-500 font-bold animate-pulse shadow-md'

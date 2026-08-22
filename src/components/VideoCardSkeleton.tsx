@@ -15,6 +15,10 @@ export const VideoCardSkeleton: React.FC<VideoCardSkeletonProps> = ({
   return (
     <div
       className={`relative flex flex-col rounded-lg overflow-hidden border animate-pulse ${
+        isVertical
+          ? 'col-span-6 md:col-span-4 lg:col-span-3'
+          : 'col-span-12 md:col-span-6 lg:col-span-4'
+      } ${
         isDark
           ? 'bg-[#0a0a0a] border-white/10'
           : 'bg-white border-zinc-200 shadow-2xs'

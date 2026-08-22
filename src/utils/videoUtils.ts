@@ -162,6 +162,16 @@ export function extractYouTubeId(url: string): string | null {
   return null;
 }
 
+export function extractDriveId(url: string): string | null {
+  if (!url) return null;
+  const clean = url.trim();
+  const dMatch = clean.match(/\/d\/([a-zA-Z0-9_-]{25,50})/i);
+  if (dMatch && dMatch[1]) return dMatch[1];
+  const idMatch = clean.match(/[?&]id=([a-zA-Z0-9_-]{25,50})/i);
+  if (idMatch && idMatch[1]) return idMatch[1];
+  return null;
+}
+
 export function parseVideoUrl(url: string, manualFormat?: VideoFormat, category?: string): ParsedVideoInfo {
   if (!url) {
     const fallback = getFallbackCover(category, manualFormat);
@@ -175,6 +185,22 @@ export function parseVideoUrl(url: string, manualFormat?: VideoFormat, category?
   }
 
   const cleanUrl = url.trim();
+
+  // Google Drive Check
+  const driveId = extractDriveId(cleanUrl);
+  if (driveId) {
+    const embedUrl = `https://drive.google.com/file/d/${driveId}/preview`;
+    const thumbnailUrl = `https://lh3.googleusercontent.com/d/${driveId}`;
+    const fallback = getFallbackCover(category, manualFormat);
+    return {
+      source: 'drive',
+      videoId: driveId,
+      embedUrl,
+      thumbnailUrl,
+      fallbackThumbnailUrls: [thumbnailUrl, fallback],
+      detectedFormat: manualFormat || 'horizontal',
+    };
+  }
 
   // YouTube Shorts check
   const youtubeShortsMatch = cleanUrl.match(/(?:youtube\.com\/shorts\/)([a-zA-Z0-9_-]+)/i);
@@ -233,8 +259,15 @@ export function parseVideoUrl(url: string, manualFormat?: VideoFormat, category?
     };
   }
 
-  // MP4 or direct video file check
-  if (cleanUrl.match(/\.(mp4|webm|ogg|mov)(\?.*)?$/i) || cleanUrl.startsWith('blob:') || cleanUrl.startsWith('data:video')) {
+  // MP4 or direct video file check (flexible matching for cloud storage and query strings)
+  const lowerUrl = cleanUrl.toLowerCase();
+  const hasVideoExtension = lowerUrl.includes('.mp4') || 
+                            lowerUrl.includes('.webm') || 
+                            lowerUrl.includes('.ogg') || 
+                            lowerUrl.includes('.mov') || 
+                            lowerUrl.includes('.m4v');
+
+  if (hasVideoExtension || cleanUrl.startsWith('blob:') || cleanUrl.startsWith('data:video')) {
     const fallback = getFallbackCover(category, manualFormat);
     return {
       source: 'mp4',
