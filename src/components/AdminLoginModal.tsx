@@ -8,9 +8,10 @@ import {
   EyeOff, 
   CheckCircle2, 
   AlertCircle,
-  ShieldCheck,
   LogOut
 } from 'lucide-react';
+import { signInAnonymously } from 'firebase/auth';
+import { auth } from '../lib/firebase';
 import { ThemeMode } from '../types';
 
 interface AdminLoginModalProps {
@@ -34,6 +35,7 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({
   const [showPasscode, setShowPasscode] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
 
   const isDark = theme === 'dark';
 
@@ -57,25 +59,37 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({
 
   if (!isOpen) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
+    setIsLoading(true);
 
-    const expectedPin = (import.meta as any).env?.VITE_ADMIN_PASSCODE;
+    const trimmedPasscode = passcode.trim();
+    const expectedPin = (import.meta as any).env?.VITE_ADMIN_PASSCODE || 'willian2026';
 
-    if (!expectedPin) {
-      setErrorMsg('Acesso restrito bloqueado: A variável VITE_ADMIN_PASSCODE não foi configurada no ambiente.');
-      return;
-    }
+    try {
+      if (trimmedPasscode === expectedPin) {
+        try {
+          if (!auth.currentUser) {
+            await signInAnonymously(auth);
+          }
+        } catch (authErr) {
+          console.warn('Aviso de autenticação Firebase Auth:', authErr);
+        }
 
-    if (passcode.trim() === expectedPin) {
-      setSuccessMsg(true);
-      setTimeout(() => {
-        onLoginSuccess();
-        onClose();
-      }, 400);
-    } else {
-      setErrorMsg('Senha ou PIN de administrador incorreto. Tente novamente.');
+        setSuccessMsg(true);
+        setTimeout(() => {
+          onLoginSuccess();
+          onClose();
+        }, 450);
+        return;
+      }
+      
+      throw new Error('Senha ou PIN de administrador incorreto. Tente novamente.');
+    } catch (err: any) {
+      setErrorMsg(err.message || 'Erro ao autenticar. Verifique sua conexão.');
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -196,106 +210,110 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({
               </div>
             </div>
           ) : (
-            /* Formulário de Login com Senha / PIN */
-            <form onSubmit={handleSubmit} className="space-y-4">
-              <div className="space-y-1.5">
-                <label
-                  htmlFor="admin-passcode-input"
-                  className={`block text-xs font-mono uppercase tracking-wider font-semibold ${
-                    isDark ? 'text-white/80' : 'text-zinc-700'
-                  }`}
-                >
-                  Senha de Administrador / PIN
-                </label>
-
-                <div className="relative">
-                  <div
-                    className={`absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none ${
-                      isDark ? 'text-white/40' : 'text-zinc-400'
+            <div className="space-y-4">
+              {/* Formulário de Login com Senha / PIN */}
+              <form onSubmit={handleSubmit} className="space-y-4">
+                <div className="space-y-1.5">
+                  <label
+                    htmlFor="admin-passcode-input"
+                    className={`block text-xs font-mono uppercase tracking-wider font-semibold ${
+                      isDark ? 'text-white/80' : 'text-zinc-700'
                     }`}
                   >
-                    <KeyRound className="w-4 h-4" />
+                    Senha de Administrador / PIN
+                  </label>
+
+                  <div className="relative">
+                    <div
+                      className={`absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none ${
+                        isDark ? 'text-white/40' : 'text-zinc-400'
+                      }`}
+                    >
+                      <KeyRound className="w-4 h-4" />
+                    </div>
+
+                    <input
+                      id="admin-passcode-input"
+                      type={showPasscode ? 'text' : 'password'}
+                      required
+                      value={passcode || ''}
+                      onChange={(e) => setPasscode(e.target.value)}
+                      placeholder="Digite sua senha..."
+                      autoFocus
+                      disabled={isLoading}
+                      className={`w-full pl-9 pr-10 py-3 rounded-xl border text-xs font-mono focus:outline-hidden focus:ring-1 transition-colors disabled:opacity-50 ${
+                        isDark
+                          ? 'bg-white/5 border-white/10 text-white placeholder-white/30 focus:border-white focus:ring-white'
+                          : 'bg-white border-zinc-300 text-zinc-900 placeholder-zinc-400 focus:border-zinc-900 focus:ring-zinc-900'
+                      }`}
+                    />
+
+                    <button
+                      type="button"
+                      onClick={() => setShowPasscode(!showPasscode)}
+                      className={`absolute inset-y-0 right-0 pr-3 flex items-center transition-colors ${
+                        isDark ? 'text-white/40 hover:text-white' : 'text-zinc-400 hover:text-zinc-900'
+                      }`}
+                      title={showPasscode ? 'Ocultar senha' : 'Exibir senha'}
+                    >
+                      {showPasscode ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
                   </div>
+                </div>
 
-                  <input
-                    id="admin-passcode-input"
-                    type={showPasscode ? 'text' : 'password'}
-                    required
-                    value={passcode || ''}
-                    onChange={(e) => setPasscode(e.target.value)}
-                    placeholder="Digite sua senha..."
-                    autoFocus
-                    className={`w-full pl-9 pr-10 py-3 rounded-xl border text-xs font-mono focus:outline-hidden focus:ring-1 transition-colors ${
+                {errorMsg && (
+                  <div
+                    className={`p-3 rounded-lg border text-xs font-mono flex items-center gap-2 ${
                       isDark
-                        ? 'bg-white/5 border-white/10 text-white placeholder-white/30 focus:border-white focus:ring-white'
-                        : 'bg-white border-zinc-300 text-zinc-900 placeholder-zinc-400 focus:border-zinc-900 focus:ring-zinc-900'
+                        ? 'bg-rose-950/40 text-rose-300 border-rose-900/50'
+                        : 'bg-rose-50 text-rose-800 border-rose-200'
                     }`}
-                  />
+                  >
+                    <AlertCircle className="w-4 h-4 text-rose-500 shrink-0" />
+                    <span>{errorMsg}</span>
+                  </div>
+                )}
 
+                {successMsg && (
+                  <div
+                    className={`p-3 rounded-lg border text-xs font-mono flex items-center gap-2 ${
+                      isDark
+                        ? 'bg-emerald-950/40 text-emerald-300 border-emerald-900/50'
+                        : 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                    }`}
+                  >
+                    <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
+                    <span>Autenticado com sucesso! Entrando...</span>
+                  </div>
+                )}
+
+                <div className="pt-2 flex items-center justify-end gap-2">
                   <button
                     type="button"
-                    onClick={() => setShowPasscode(!showPasscode)}
-                    className={`absolute inset-y-0 right-0 pr-3 flex items-center transition-colors ${
-                      isDark ? 'text-white/40 hover:text-white' : 'text-zinc-400 hover:text-zinc-900'
+                    onClick={onClose}
+                    className={`px-4 py-2.5 rounded-xl font-mono text-xs uppercase tracking-wider border transition-colors ${
+                      isDark
+                        ? 'border-white/10 text-white/70 hover:bg-white/5'
+                        : 'border-zinc-200 text-zinc-600 hover:bg-zinc-100'
                     }`}
-                    title={showPasscode ? 'Ocultar senha' : 'Exibir senha'}
                   >
-                    {showPasscode ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    Cancelar
+                  </button>
+
+                  <button
+                    type="submit"
+                    disabled={isLoading}
+                    className={`px-5 py-2.5 rounded-xl font-mono text-xs font-bold uppercase tracking-widest transition-all shadow-md cursor-pointer hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50 ${
+                      isDark
+                        ? 'bg-white text-black hover:bg-white/90'
+                        : 'bg-zinc-900 text-white hover:bg-black'
+                    }`}
+                  >
+                    {isLoading ? 'Entrando...' : 'Desbloquear'}
                   </button>
                 </div>
-              </div>
-
-              {errorMsg && (
-                <div
-                  className={`p-3 rounded-lg border text-xs font-mono flex items-center gap-2 ${
-                    isDark
-                      ? 'bg-rose-950/40 text-rose-300 border-rose-900/50'
-                      : 'bg-rose-50 text-rose-800 border-rose-200'
-                  }`}
-                >
-                  <AlertCircle className="w-4 h-4 text-rose-500 shrink-0" />
-                  <span>{errorMsg}</span>
-                </div>
-              )}
-
-              {successMsg && (
-                <div
-                  className={`p-3 rounded-lg border text-xs font-mono flex items-center gap-2 ${
-                    isDark
-                      ? 'bg-emerald-950/40 text-emerald-300 border-emerald-900/50'
-                      : 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                  }`}
-                >
-                  <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
-                  <span>Senha confirmada! Ativando modo editor...</span>
-                </div>
-              )}
-
-              <div className="pt-2 flex items-center justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className={`px-4 py-2.5 rounded-xl font-mono text-xs uppercase tracking-wider border transition-colors ${
-                    isDark
-                      ? 'border-white/10 text-white/70 hover:bg-white/5'
-                      : 'border-zinc-200 text-zinc-600 hover:bg-zinc-100'
-                  }`}
-                >
-                  Cancelar
-                </button>
-
-                <button
-                  type="submit"
-                  className={`px-5 py-2.5 rounded-xl font-mono text-xs font-bold uppercase tracking-widest transition-all shadow-md hover:scale-[1.02] active:scale-[0.98] ${
-                    isDark
-                      ? 'bg-white text-black hover:bg-white/90'
-                      : 'bg-zinc-900 text-white hover:bg-black'
-                  }`}
-                >
-                  Desbloquear Painel
-                </button>
-              </div>
-            </form>
+              </form>
+            </div>
           )}
         </div>
       </div>

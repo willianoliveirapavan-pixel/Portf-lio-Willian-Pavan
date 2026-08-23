@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { signInAnonymously } from 'firebase/auth';
 import { Header } from './components/Header';
 import { CategoryFilter } from './components/CategoryFilter';
 import { VideoGrid } from './components/VideoGrid';
@@ -29,7 +30,8 @@ import { extractYouTubeId, getFallbackCover } from './utils/videoUtils';
 import { 
   subscribeToVideos, 
   saveVideoToFirestore, 
-  deleteVideoFromFirestore 
+  deleteVideoFromFirestore,
+  auth
 } from './lib/firebase';
 import { 
   Sparkles, 
@@ -190,6 +192,15 @@ export default function App() {
     }
   });
 
+  // Garante que a sessão autenticada do Firebase Auth esteja ativa para o admin
+  useEffect(() => {
+    if (isAdmin && !auth.currentUser) {
+      signInAnonymously(auth).catch((e) => {
+        console.warn('Sessão Firebase Auth admin restabelecida:', e);
+      });
+    }
+  }, [isAdmin]);
+
   const [isAdminModalOpen, setIsAdminModalOpen] = useState(false);
   const [showScrollTop, setShowScrollTop] = useState(false);
 
@@ -209,12 +220,15 @@ export default function App() {
     } catch {}
   };
 
-  const handleLogoutAdmin = () => {
+  const handleLogoutAdmin = async () => {
     setIsAdmin(false);
     try {
       localStorage.removeItem(STORAGE_KEY_ADMIN);
+      await auth.signOut();
     } catch {}
   };
+
+
 
   // Listener para ativar o modal de login via URL (?admin=true) ou atalho Ctrl+Shift+A
   useEffect(() => {

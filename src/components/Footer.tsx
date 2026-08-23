@@ -10,6 +10,7 @@ import {
   Unlock
 } from 'lucide-react';
 import { EditorProfile, ThemeMode } from '../types';
+import { BrandLogo } from './BrandLogo';
 
 interface FooterProps {
   profile: EditorProfile;
@@ -104,22 +105,12 @@ export const Footer: React.FC<FooterProps> = ({
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-10 items-start">
-          {/* Coluna 1: Nome & Posicionamento */}
+          {/* Coluna 1: Nome, Logo & Posicionamento */}
           <div className="space-y-3.5">
             <div className="flex items-center gap-3">
-              <div
-                className={`w-6 h-6 rotate-45 flex items-center justify-center ${
-                  isDark ? 'bg-white' : 'bg-zinc-900'
-                }`}
-              >
-                <div
-                  className={`w-3 h-3 -rotate-45 ${
-                    isDark ? 'bg-black' : 'bg-white'
-                  }`}
-                />
-              </div>
+              <BrandLogo variant="icon" size="sm" />
               <span
-                className={`font-bold text-sm uppercase tracking-wider font-['Outfit',sans-serif] ${
+                className={`font-black text-sm uppercase tracking-wider font-['Outfit',sans-serif] ${
                   isDark ? 'text-white' : 'text-zinc-900'
                 }`}
               >

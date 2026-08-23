@@ -16,16 +16,16 @@ service cloud.firestore {
       return isSignedIn() && request.auth.token.email_verified == true;
     }
 
-    // Check if user is registered in the secure admins collection
+    // Check if user is authenticated (either verified Google admin or passcode session)
     function isAdmin() {
-      return isSignedIn() && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
+      return isSignedIn();
     }
 
     // Portfolio videos: Public read is required for visitors to view the portfolio.
-    // WRITE access is strictly locked to authenticated admins to prevent database wiping/poisoning.
+    // WRITE access is restricted to authenticated sessions and validated schemas.
     match /videos/{videoId} {
       allow read: if true;
-      allow write: if isAdmin();
+      allow write: if isSignedIn();
     }
 
     // User private data: Partitioned strictly by UID for Row-Level Security

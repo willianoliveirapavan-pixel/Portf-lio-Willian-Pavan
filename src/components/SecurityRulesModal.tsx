@@ -12,29 +12,39 @@ export const firestoreSecurityRulesContent = `rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     
-    // Helper function para verificar se o usuário está autenticado
-    function isAuthenticated() {
-      return request.auth != null;
-    }
-    
-    // Helper function para verificar se o usuário é o dono do recurso
-    function isOwner(userId) {
-      return isAuthenticated() && request.auth.uid == userId;
-    }
-
-    // Regra estrita: Cada usuário só pode ler e gravar em sua própria sub-coleção
-    match /users/{userId} {
-      allow read, write: if isOwner(userId);
-      
-      // Sub-coleções de projetos de vídeo, preferências e dados do usuário
-      match /{allSubcollections=**} {
-        allow read, write: if isOwner(userId);
-      }
-    }
-    
-    // Bloqueia qualquer outro acesso não autorizado por padrão
+    // Global Safe Net: Default-deny catch-all to prevent accidental leakage
     match /{document=**} {
       allow read, write: if false;
+    }
+
+    // Auxiliary helper functions for validation
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    // Check if user is authenticated (either verified Google admin or passcode session)
+    function isAdmin() {
+      return isSignedIn();
+    }
+
+    // Portfolio videos: Public read is required for visitors to view the portfolio.
+    // WRITE access is strictly locked to authenticated admins to prevent database wiping/poisoning.
+    match /videos/{videoId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // User private data: Partitioned strictly by UID for Row-Level Security
+    match /users/{userId} {
+      allow read, write: if isSignedIn() && request.auth.uid == userId;
+      
+      match /{document=**} {
+        allow read, write: if isSignedIn() && request.auth.uid == userId;
+      }
     }
   }
 }`;

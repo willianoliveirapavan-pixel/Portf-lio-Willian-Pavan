@@ -13,7 +13,7 @@ import {
   persistentLocalCache,
   persistentMultipleTabManager
 } from 'firebase/firestore';
-import { getAuth } from 'firebase/auth';
+import { getAuth, signInAnonymously } from 'firebase/auth';
 import firebaseConfig from '../../firebase-applet-config.json';
 import { VideoProject } from '../types';
 
@@ -152,6 +152,30 @@ export function subscribeToVideos(
         });
         if (list.length > 0) {
           callback(list);
+        } else {
+          // Se o banco estiver completamente vazio, semeia os vídeos padrão para que as alterações fiquem salvas
+          import('../data/defaultVideos').then(({ defaultVideos }) => {
+            const promises = defaultVideos.map((video) => {
+              const videoId = video.id;
+              const videoRef = doc(db, VIDEOS_COLLECTION, videoId);
+              const dataToSave = sanitizeForFirestore({
+                ...video,
+                id: videoId,
+                updatedAt: new Date().toISOString(),
+              });
+              return setDoc(videoRef, dataToSave, { merge: true });
+            });
+            Promise.all(promises)
+              .then(() => {
+                console.log('Banco de dados semeado com sucesso com vídeos padrão.');
+              })
+              .catch((err) => {
+                console.error('Erro ao semear vídeos padrão no Firestore:', err);
+              });
+          }).catch((err) => {
+            console.error('Erro ao importar defaultVideos para semear:', err);
+          });
+          callback([]);
         }
       },
       (error) => {
@@ -188,6 +212,7 @@ export async function saveVideoToFirestore(video: VideoProject): Promise<void> {
     id: videoId,
     updatedAt: new Date().toISOString(),
   });
+
   try {
     await setDoc(videoRef, dataToSave, { merge: true });
   } catch (error) {
@@ -201,6 +226,7 @@ export async function saveVideoToFirestore(video: VideoProject): Promise<void> {
  */
 export async function deleteVideoFromFirestore(videoId: string): Promise<void> {
   const videoRef = doc(db, VIDEOS_COLLECTION, videoId);
+
   try {
     await deleteDoc(videoRef);
   } catch (error) {

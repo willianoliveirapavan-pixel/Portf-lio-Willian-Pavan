@@ -14,6 +14,7 @@ import {
   Unlock
 } from 'lucide-react';
 import { EditorProfile, ThemeMode } from '../types';
+import { BrandLogo } from './BrandLogo';
 
 interface HeaderProps {
   profile: EditorProfile;
@@ -59,25 +60,19 @@ export const Header: React.FC<HeaderProps> = ({
         }`}
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
-          {/* Logo / Nome no canto esquerdo com insígnia geométrica */}
+          {/* Logo / Nome no canto esquerdo com o emblema oficial Willian Pavan */}
           <div 
-            className="flex items-center gap-3.5 cursor-pointer select-none"
+            className="flex items-center gap-3 cursor-pointer select-none group"
             onDoubleClick={onOpenAdminModal}
             title={isAdmin ? "Modo Editor Ativo" : "Willian Pavan - Portfólio (Clique 2x para Acesso Restrito)"}
           >
-            <div
-              className={`w-9 h-9 rounded-xl flex items-center justify-center shadow-md border font-extrabold text-lg transition-all transform hover:rotate-12 duration-300 ${
-                isDark 
-                  ? 'bg-zinc-900 border-white/10 text-[#F5F5F5] shadow-black/40' 
-                  : 'bg-white border-zinc-200 text-zinc-900 shadow-zinc-200'
-              }`}
-            >
-              <span className="font-['Outfit',sans-serif] tracking-tighter leading-none select-none translate-y-[-1px]">w</span>
-            </div>
+            {/* Ícone 3D Oficial com a Coroa e Badge */}
+            <BrandLogo variant="icon" size="md" className="group-hover:scale-105 transition-transform" />
+
             <div>
               <div className="flex items-center gap-2.5">
                 <span
-                  className={`font-extrabold tracking-tight text-sm sm:text-base uppercase font-['Outfit',sans-serif] ${
+                  className={`font-black tracking-tight text-sm sm:text-base uppercase font-['Outfit',sans-serif] ${
                     isDark ? 'text-[#F5F5F5]' : 'text-zinc-900'
                   }`}
                 >
@@ -277,17 +272,9 @@ export const Header: React.FC<HeaderProps> = ({
                 }`}
               >
                 <div className="flex items-center gap-2.5">
-                  <div
-                    className={`w-6 h-6 rounded-lg flex items-center justify-center font-extrabold text-xs border ${
-                      isDark 
-                        ? 'bg-zinc-900 border-white/10 text-[#F5F5F5]' 
-                        : 'bg-white border-zinc-200 text-zinc-900'
-                    }`}
-                  >
-                    <span className="font-['Outfit',sans-serif] leading-none select-none">w</span>
-                  </div>
+                  <BrandLogo variant="icon" size="sm" />
                   <span
-                    className={`font-bold text-sm uppercase tracking-wider font-['Outfit',sans-serif] ${
+                    className={`font-black text-sm uppercase tracking-wider font-['Outfit',sans-serif] ${
                       isDark ? 'text-white' : 'text-zinc-900'
                     }`}
                   >

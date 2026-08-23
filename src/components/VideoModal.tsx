@@ -15,6 +15,12 @@ import { VideoProject, ThemeMode } from '../types';
 import { formatDateStrict } from '../utils/dateUtils';
 import { SafeHTML } from './SafeHTML';
 import { CustomVideoPlayer } from './CustomVideoPlayer';
+import { 
+  getGuaranteedThumbnail, 
+  extractYouTubeId, 
+  captureVideoFrame, 
+  capturedFrameCache 
+} from '../utils/videoUtils';
 
 interface VideoModalProps {
   video: VideoProject | null;
@@ -35,10 +41,42 @@ export const VideoModal: React.FC<VideoModalProps> = ({
 }) => {
   const [copied, setCopied] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [activeTab, setActiveTab] = useState<'result' | 'project'>('result');
+  const [thumbSrc, setThumbSrc] = useState<string>('');
   const isDark = theme === 'dark';
 
   useEffect(() => {
     setConfirmDelete(false);
+    setActiveTab('result');
+  }, [video]);
+
+  useEffect(() => {
+    if (!video) {
+      setThumbSrc('');
+      return;
+    }
+    const initialThumb = getGuaranteedThumbnail(
+      video.videoUrl,
+      video.embedUrl,
+      video.thumbnailUrl,
+      video.category,
+      video.format
+    );
+    setThumbSrc(initialThumb);
+
+    const youtubeId = extractYouTubeId(video.videoUrl) || extractYouTubeId(video.embedUrl);
+    if (!video.thumbnailUrl && !youtubeId && (video.videoUrl || video.embedUrl)) {
+      const srcToCapture = video.videoUrl || video.embedUrl;
+      if (capturedFrameCache.has(srcToCapture)) {
+        setThumbSrc(capturedFrameCache.get(srcToCapture)!);
+      } else {
+        captureVideoFrame(srcToCapture, 1.5)
+          .then((captured) => {
+            if (captured) setThumbSrc(captured);
+          })
+          .catch(() => {});
+      }
+    }
   }, [video]);
 
   // Auto-reset confirmDelete state after 4 seconds of inactivity
@@ -63,7 +101,11 @@ export const VideoModal: React.FC<VideoModalProps> = ({
 
   if (!video) return null;
 
-  const isVertical = video.format === 'vertical';
+  const isProjectTab = activeTab === 'project';
+  const currentFormat = isProjectTab 
+    ? (video.proofFormat || 'horizontal') 
+    : video.format;
+  const isVertical = currentFormat === 'vertical';
   const formattedDate = formatDateStrict(video.date);
 
   const handleCopyLink = () => {
@@ -80,7 +122,7 @@ export const VideoModal: React.FC<VideoModalProps> = ({
     >
       {/* Container do Modal */}
       <div
-        className={`relative w-full max-h-[92vh] border rounded-xl shadow-2xl overflow-hidden flex flex-col transition-colors ${
+        className={`relative w-full max-h-[92vh] border rounded-xl shadow-2xl overflow-hidden flex flex-col transition-all duration-300 ${
           isVertical ? 'max-w-xl' : 'max-w-4xl'
         } ${
           isDark
@@ -166,12 +208,101 @@ export const VideoModal: React.FC<VideoModalProps> = ({
 
         {/* Corpo do Modal: Player de Vídeo Customizado do Site e Detalhes */}
         <div className="overflow-y-auto flex-1 p-4 sm:p-6 space-y-6">
-          {/* Player Customizado com Identidade Própria e Controles Nativos do Site */}
-          <div className="flex justify-center rounded-lg overflow-hidden border border-zinc-800/80">
-            <CustomVideoPlayer video={video} theme={theme} autoPlay={false} />
+          
+          {/* Seletor de Abas acima do player (Resultado vs Projeto) */}
+          <div className={`flex border-b pb-px gap-2 sm:gap-4 ${isDark ? 'border-white/10' : 'border-zinc-200'}`}>
+            <button
+              onClick={() => setActiveTab('result')}
+              className={`flex items-center gap-2 px-3 py-2 text-xs font-mono uppercase tracking-wider transition-all border-b-2 relative -bottom-[2px] ${
+                activeTab === 'result'
+                  ? 'border-emerald-500 text-emerald-400 font-bold'
+                  : isDark
+                  ? 'border-transparent text-white/50 hover:text-white'
+                  : 'border-transparent text-zinc-500 hover:text-zinc-900'
+              }`}
+            >
+              <Layers className="w-3.5 h-3.5" />
+              <span>Resultado</span>
+            </button>
+            <button
+              onClick={() => setActiveTab('project')}
+              className={`flex items-center gap-2 px-3 py-2 text-xs font-mono uppercase tracking-wider transition-all border-b-2 relative -bottom-[2px] ${
+                activeTab === 'project'
+                  ? 'border-emerald-500 text-emerald-400 font-bold'
+                  : isDark
+                  ? 'border-transparent text-white/50 hover:text-white'
+                  : 'border-transparent text-zinc-500 hover:text-zinc-900'
+              }`}
+            >
+              <ShieldCheck className="w-3.5 h-3.5" />
+              <span>Projeto</span>
+              {video.proofUrl && (
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+              )}
+            </button>
           </div>
 
-          {/* Dados Técnicos e Metadados do Projeto */}
+          {/* Player Customizado com Identidade Própria e Controles Nativos do Site */}
+          <div className="flex justify-center rounded-lg overflow-hidden border border-zinc-800/80">
+            {activeTab === 'result' ? (
+              <CustomVideoPlayer 
+                video={{
+                  ...video,
+                  thumbnailUrl: thumbSrc,
+                }} 
+                theme={theme} 
+                autoPlay={false} 
+              />
+            ) : video.proofUrl ? (
+              <div className="w-full flex flex-col gap-2">
+                <CustomVideoPlayer 
+                  video={{
+                    ...video,
+                    id: `${video.id}-proof`,
+                    videoUrl: video.proofUrl,
+                    embedUrl: video.proofUrl,
+                    format: video.proofFormat || 'horizontal',
+                    thumbnailUrl: thumbSrc,
+                    videoSource: undefined,
+                  }} 
+                  theme={theme} 
+                  autoPlay={false} 
+                />
+                <div className={`px-3 py-2 rounded border text-[10px] font-mono uppercase tracking-wider flex items-center gap-2 leading-relaxed ${
+                  isDark 
+                    ? 'bg-emerald-950/20 border-emerald-500/20 text-emerald-400' 
+                    : 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                }`}>
+                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+                  <span>Comprovante de autoria verificado: gravação oficial do projeto ou timeline original de edição.</span>
+                </div>
+              </div>
+            ) : (
+              <div 
+                className={`flex flex-col items-center justify-center text-center p-8 border rounded-lg transition-colors w-full min-h-[300px] ${
+                  isVertical ? 'aspect-[9/16] max-w-[280px] mx-auto' : 'aspect-video'
+                } ${
+                  isDark
+                    ? 'bg-zinc-900/40 border-white/5 text-white'
+                    : 'bg-zinc-50 border-zinc-200 text-zinc-900'
+                }`}
+              >
+                <div className="w-12 h-12 rounded-full bg-zinc-500/10 text-zinc-400 flex items-center justify-center mb-3">
+                  <ShieldCheck className="w-6 h-6 animate-pulse" />
+                </div>
+                <div className="space-y-1.5 max-w-sm px-4">
+                  <h4 className="text-xs font-mono uppercase tracking-wider font-bold">
+                    Nenhum Vídeo de Comprovação Anexado
+                  </h4>
+                  <p className={`text-[10px] leading-relaxed ${isDark ? 'text-white/50' : 'text-zinc-500'}`}>
+                    Willian Pavan garante a autoria de 100% dos trabalhos publicados neste portfólio. Arquivos de projetos originais, sequências consolidadas ou visualização de timeline podem ser fornecidos sob demanda.
+                  </p>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Informações permanentes abaixo do player */}
           <div className="space-y-5">
             <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
               <div>
@@ -307,24 +438,8 @@ export const VideoModal: React.FC<VideoModalProps> = ({
                   </div>
                 </div>
               )}
-
-              {/* Selo de Garantia de Edição 100% Própria */}
-              <div
-                className={`p-2.5 rounded-md border flex items-center justify-between gap-2 text-[10px] font-mono uppercase tracking-wider ${
-                  isDark
-                    ? 'bg-emerald-950/20 border-emerald-800/30 text-emerald-300'
-                    : 'bg-emerald-50 border-emerald-200 text-emerald-800'
-                }`}
-              >
-                <div className="flex items-center gap-2">
-                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
-                  <span>Edição 100% Própria por Willian Pavan • Sem terceirização</span>
-                </div>
-                <span className="opacity-75 hidden sm:inline text-[9px]">
-                  (Prints e projeto comprováveis)
-                </span>
-              </div>
             </div>
+          </div>
 
             {/* Barra Inferior com Ações */}
             <div
@@ -415,6 +530,5 @@ export const VideoModal: React.FC<VideoModalProps> = ({
           </div>
         </div>
       </div>
-    </div>
   );
 };

@@ -6,7 +6,8 @@ import {
   VolumeX, 
   Maximize, 
   Minimize,
-  VideoOff
+  VideoOff,
+  Settings
 } from 'lucide-react';
 import { VideoProject, ThemeMode } from '../types';
 import { extractYouTubeId, getFallbackCover } from '../utils/videoUtils';
@@ -54,8 +55,10 @@ export const CustomVideoPlayer: React.FC<CustomVideoPlayerProps> = ({
   const [isMuted, setIsMuted] = useState<boolean>(false);
   const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
   const [showControls, setShowControls] = useState<boolean>(true);
-  const [playbackRate, setPlaybackRate] = useState<number>(1);
+   const [playbackRate, setPlaybackRate] = useState<number>(1);
   const [showSpeedMenu, setShowSpeedMenu] = useState<boolean>(false);
+  const [selectedQuality, setSelectedQuality] = useState<'auto' | '1080p' | '720p' | '480p'>('1080p'); // Inicia em 1080p por padrão para qualidade máxima impecável!
+  const [showQualityMenu, setShowQualityMenu] = useState<boolean>(false);
   const [isHoveringTimeline, setIsHoveringTimeline] = useState<boolean>(false);
   const [hoverPosition, setHoverPosition] = useState<number>(0);
 
@@ -274,7 +277,7 @@ export const CustomVideoPlayer: React.FC<CustomVideoPlayerProps> = ({
     };
   }, []);
 
-  // Auto-hide controls
+   // Auto-hide controls
   const handleMouseMove = () => {
     setShowControls(true);
     if (controlsTimeoutRef.current) {
@@ -284,6 +287,7 @@ export const CustomVideoPlayer: React.FC<CustomVideoPlayerProps> = ({
       controlsTimeoutRef.current = setTimeout(() => {
         setShowControls(false);
         setShowSpeedMenu(false);
+        setShowQualityMenu(false);
       }, 2500);
     }
   };
@@ -361,12 +365,55 @@ export const CustomVideoPlayer: React.FC<CustomVideoPlayerProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [togglePlay, isFullscreen]);
 
+   // Obter parâmetros de qualidade adicionais específicos de cada plataforma
+  const getQualityQueryParam = () => {
+    if (isYouTube) {
+      if (selectedQuality === '1080p') return '&vq=hd1080';
+      if (selectedQuality === '720p') return '&vq=hd720';
+      if (selectedQuality === '480p') return '&vq=large';
+      return '&vq=highres'; // default
+    }
+    if (isVimeo) {
+      if (selectedQuality === '1080p') return '&quality=1080p';
+      if (selectedQuality === '720p') return '&quality=720p';
+      if (selectedQuality === '480p') return '&quality=540p';
+      return '';
+    }
+    return '';
+  };
+
+  // Helper para converter URL compartilhável do Google Drive no formato compatível com iframes (/preview)
+  const getDriveEmbedUrl = (url?: string): string => {
+    if (!url) return '';
+    const match = url.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
+    if (match && match[1]) {
+      return `https://drive.google.com/file/d/${match[1]}/preview`;
+    }
+    const idParamMatch = url.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+    if (idParamMatch && idParamMatch[1]) {
+      return `https://drive.google.com/file/d/${idParamMatch[1]}/preview`;
+    }
+    return url;
+  };
+
   // Construção de URL limpa do YouTube ou Vimeo sem controles nativos, qualidade máxima, sem logos ou menus
   const embedSourceUrl = isYouTube && youtubeId
-    ? `https://www.youtube-nocookie.com/embed/${youtubeId}?enablejsapi=1&controls=0&modestbranding=1&rel=0&iv_load_policy=3&playsinline=1&fs=0&showinfo=0&disablekb=1&cc_load_policy=0&cc_lang_pref=off&hl=pt-BR&autoplay=1&origin=${typeof window !== 'undefined' ? encodeURIComponent(window.location.origin) : ''}`
+    ? `https://www.youtube-nocookie.com/embed/${youtubeId}?enablejsapi=1&controls=0&modestbranding=1&rel=0&iv_load_policy=3&playsinline=1&fs=0&showinfo=0&disablekb=1&cc_load_policy=0&cc_lang_pref=off&hl=pt-BR&autoplay=1&origin=${typeof window !== 'undefined' ? encodeURIComponent(window.location.origin) : ''}${getQualityQueryParam()}`
     : isVimeo && vimeoId
-    ? `https://player.vimeo.com/video/${vimeoId}?autoplay=1&background=1&controls=0&muted=0&responsive=1`
+    ? `https://player.vimeo.com/video/${vimeoId}?autoplay=1&background=1&controls=0&muted=0&responsive=1${getQualityQueryParam()}`
+    : isDrive
+    ? getDriveEmbedUrl(video.embedUrl || video.videoUrl)
     : video.embedUrl || video.videoUrl;
+
+  const handleQualityChange = (quality: 'auto' | '1080p' | '720p' | '480p') => {
+    if (quality === selectedQuality) return;
+    
+    // Salva o tempo de reprodução atual para continuar de onde parou sem perdas
+    pendingSeekTimeRef.current = currentTime;
+    setSelectedQuality(quality);
+    setIsIframeLoading(true);
+    setShowQualityMenu(false);
+  };
 
   const progressPercentage = duration > 0 ? (currentTime / duration) * 100 : 0;
 
@@ -395,6 +442,8 @@ export const CustomVideoPlayer: React.FC<CustomVideoPlayerProps> = ({
       id="custom-site-player"
       onMouseMove={handleMouseMove}
       onMouseLeave={() => isPlaying && setShowControls(false)}
+      onContextMenu={(e) => e.preventDefault()}
+      onDragStart={(e) => e.preventDefault()}
       className={`relative group/player bg-black rounded-lg overflow-hidden select-none flex items-center justify-center transition-all duration-300 ${
         isFullscreen 
           ? 'fixed inset-0 z-[9999] w-screen h-screen max-w-none max-h-none rounded-none'
@@ -444,6 +493,8 @@ export const CustomVideoPlayer: React.FC<CustomVideoPlayerProps> = ({
               {!isDrive && (
                 <div 
                   onClick={handleVideoTap} 
+                  onContextMenu={(e) => e.preventDefault()}
+                  onDragStart={(e) => e.preventDefault()}
                   className="absolute inset-0 cursor-pointer z-10"
                 />
               )}
@@ -494,7 +545,12 @@ export const CustomVideoPlayer: React.FC<CustomVideoPlayerProps> = ({
               poster={video.thumbnailUrl || getFallbackCover(video.category, video.format)}
               autoPlay={autoPlay}
               playsInline
-              className="w-full h-full object-contain"
+              controlsList="nodownload"
+              disablePictureInPicture
+              disableRemotePlayback
+              onContextMenu={(e) => e.preventDefault()}
+              onDragStart={(e) => e.preventDefault()}
+              className="w-full h-full object-contain select-none"
               onError={() => {
                 console.log("Ignored unhandled media loading error; showing customized fallback error element.");
                 setHasError(true);
@@ -523,6 +579,8 @@ export const CustomVideoPlayer: React.FC<CustomVideoPlayerProps> = ({
       {!(isYouTube || isVimeo || isDrive) && !hasError && (
         <div 
           onClick={handleVideoTap} 
+          onContextMenu={(e) => e.preventDefault()}
+          onDragStart={(e) => e.preventDefault()}
           className="absolute inset-0 cursor-pointer z-10"
         />
       )}
@@ -616,12 +674,93 @@ export const CustomVideoPlayer: React.FC<CustomVideoPlayerProps> = ({
               </div>
             </div>
 
-            {/* Lado Direito: Tela Cheia */}
-            <div className="flex items-center">
+             {/* Lado Direito: Qualidade e Tela Cheia */}
+            <div className="flex items-center gap-1 relative">
+              {/* Botão de Qualidade */}
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setShowQualityMenu(!showQualityMenu);
+                }}
+                className={`p-1 rounded-md text-white/80 hover:text-white hover:bg-white/10 transition-colors flex items-center gap-0.5 text-[9px] font-mono tracking-wider cursor-pointer ${
+                  showQualityMenu ? 'bg-white/15 text-white' : ''
+                }`}
+                title="Ajustar Qualidade"
+              >
+                <Settings className="w-3.5 h-3.5" />
+                <span className="uppercase">{selectedQuality === 'auto' ? 'Auto' : selectedQuality}</span>
+              </button>
+
+              {/* Menu de Qualidade Dropdown */}
+              {showQualityMenu && (
+                <div 
+                  className="absolute bottom-8 right-0 min-w-[110px] rounded-lg border border-white/10 bg-black/95 p-1 flex flex-col gap-0.5 shadow-2xl z-50 animate-fade-in"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <div className="px-2 py-1 text-[8px] font-mono uppercase text-white/40 tracking-wider border-b border-white/5 mb-1 text-center">
+                    Qualidade
+                  </div>
+                  {(isYouTube || isVimeo) ? (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => handleQualityChange('1080p')}
+                        className={`w-full text-left px-2 py-1 rounded text-[10px] font-mono transition-colors cursor-pointer ${
+                          selectedQuality === '1080p'
+                            ? 'bg-white text-black font-bold'
+                            : 'text-white/80 hover:bg-white/10'
+                        }`}
+                      >
+                        1080p HD
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleQualityChange('720p')}
+                        className={`w-full text-left px-2 py-1 rounded text-[10px] font-mono transition-colors cursor-pointer ${
+                          selectedQuality === '720p'
+                            ? 'bg-white text-black font-bold'
+                            : 'text-white/80 hover:bg-white/10'
+                        }`}
+                      >
+                        720p HD
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleQualityChange('480p')}
+                        className={`w-full text-left px-2 py-1 rounded text-[10px] font-mono transition-colors cursor-pointer ${
+                          selectedQuality === '480p'
+                            ? 'bg-white text-black font-bold'
+                            : 'text-white/80 hover:bg-white/10'
+                        }`}
+                      >
+                        480p
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleQualityChange('auto')}
+                        className={`w-full text-left px-2 py-1 rounded text-[10px] font-mono transition-colors cursor-pointer ${
+                          selectedQuality === 'auto'
+                            ? 'bg-white text-black font-bold'
+                            : 'text-white/80 hover:bg-white/10'
+                        }`}
+                      >
+                        Auto
+                      </button>
+                    </>
+                  ) : (
+                    <div className="px-2 py-1 text-[9px] font-mono text-white/60 text-center">
+                      Original (MP4)
+                    </div>
+                  )}
+                </div>
+              )}
+
               {/* Botão de Tela Cheia */}
               <button
+                type="button"
                 onClick={toggleFullscreen}
-                className="p-1 rounded-md hover:bg-white/10 text-white/80 hover:text-white transition-colors"
+                className="p-1 rounded-md hover:bg-white/10 text-white/80 hover:text-white transition-colors cursor-pointer"
               >
                 {isFullscreen ? (
                   <Minimize className="w-4 h-4" />
