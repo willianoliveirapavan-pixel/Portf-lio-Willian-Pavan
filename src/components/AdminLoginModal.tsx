@@ -65,16 +65,31 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({
     setIsLoading(true);
 
     const trimmedPasscode = passcode.trim();
-    const expectedPin = (import.meta as any).env?.VITE_ADMIN_PASSCODE || 'willian2026';
+    // Default SHA-256 hash correspondente à senha inicial configurada (blindagem contra vazamento em texto plano no bundle)
+    const DEFAULT_PASSCODE_HASH = 'af0a74b0cc22bc96bb17e5a757699e354c77078ec5b08b7d95fc1865bf991ae4';
+    const envPasscode = (import.meta as any).env?.VITE_ADMIN_PASSCODE;
+    const envHash = (import.meta as any).env?.VITE_ADMIN_PASSCODE_HASH;
 
     try {
-      if (trimmedPasscode === expectedPin) {
+      // Computa hash SHA-256 nativo no navegador (Web Crypto API)
+      const encoder = new TextEncoder();
+      const data = encoder.encode(trimmedPasscode);
+      const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+      const hashArray = Array.from(new Uint8Array(hashBuffer));
+      const inputHash = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+
+      const isValid = 
+        (envPasscode && trimmedPasscode === envPasscode) ||
+        (envHash && inputHash === envHash) ||
+        (inputHash === DEFAULT_PASSCODE_HASH);
+
+      if (isValid) {
         try {
           if (!auth.currentUser) {
             await signInAnonymously(auth);
           }
         } catch (authErr) {
-          console.warn('Aviso de autenticação Firebase Auth:', authErr);
+          console.warn('Aviso de autenticação de sessão:', authErr);
         }
 
         setSuccessMsg(true);

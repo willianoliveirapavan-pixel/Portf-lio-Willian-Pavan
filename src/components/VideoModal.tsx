@@ -43,6 +43,7 @@ export const VideoModal: React.FC<VideoModalProps> = ({
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [activeTab, setActiveTab] = useState<'result' | 'project'>('result');
   const [thumbSrc, setThumbSrc] = useState<string>('');
+  const [proofFrameSrc, setProofFrameSrc] = useState<string>('');
   const isDark = theme === 'dark';
 
   useEffect(() => {
@@ -53,6 +54,7 @@ export const VideoModal: React.FC<VideoModalProps> = ({
   useEffect(() => {
     if (!video) {
       setThumbSrc('');
+      setProofFrameSrc('');
       return;
     }
     const initialThumb = getGuaranteedThumbnail(
@@ -76,6 +78,36 @@ export const VideoModal: React.FC<VideoModalProps> = ({
           })
           .catch(() => {});
       }
+    }
+
+    // Extrair e capturar frame exclusivo do vídeo de comprovação/projeto (sem usar a thumb do resultado)
+    if (video.proofUrl && video.proofUrl.trim() !== '') {
+      const proofUrl = video.proofUrl.trim();
+      const proofYtId = extractYouTubeId(proofUrl);
+      if (proofYtId) {
+        setProofFrameSrc(`https://img.youtube.com/vi/${proofYtId}/hqdefault.jpg`);
+      } else if (
+        proofUrl.toLowerCase().includes('.mp4') ||
+        proofUrl.toLowerCase().includes('.webm') ||
+        proofUrl.toLowerCase().includes('.mov') ||
+        proofUrl.toLowerCase().includes('.m4v')
+      ) {
+        if (capturedFrameCache.has(proofUrl)) {
+          setProofFrameSrc(capturedFrameCache.get(proofUrl)!);
+        } else {
+          captureVideoFrame(proofUrl, 1.0)
+            .then((capturedFrame) => {
+              if (capturedFrame) setProofFrameSrc(capturedFrame);
+            })
+            .catch(() => {
+              setProofFrameSrc('');
+            });
+        }
+      } else {
+        setProofFrameSrc('');
+      }
+    } else {
+      setProofFrameSrc('');
     }
   }, [video]);
 
@@ -246,27 +278,31 @@ export const VideoModal: React.FC<VideoModalProps> = ({
           <div className="flex justify-center rounded-lg overflow-hidden border border-zinc-800/80">
             {activeTab === 'result' ? (
               <CustomVideoPlayer 
+                key={`result-player-${video.id}`}
                 video={{
                   ...video,
                   thumbnailUrl: thumbSrc,
                 }} 
                 theme={theme} 
-                autoPlay={false} 
+                autoPlay={true} 
               />
             ) : video.proofUrl ? (
               <div className="w-full flex flex-col gap-2">
                 <CustomVideoPlayer 
+                  key={`proof-player-${video.id}`}
                   video={{
                     ...video,
                     id: `${video.id}-proof`,
+                    title: `${video.title} (Projeto)`,
                     videoUrl: video.proofUrl,
                     embedUrl: video.proofUrl,
                     format: video.proofFormat || 'horizontal',
-                    thumbnailUrl: thumbSrc,
+                    thumbnailUrl: proofFrameSrc || undefined,
                     videoSource: undefined,
                   }} 
                   theme={theme} 
-                  autoPlay={false} 
+                  autoPlay={true} 
+                  useDirectFramePoster={true}
                 />
                 <div className={`px-3 py-2 rounded border text-[10px] font-mono uppercase tracking-wider flex items-center gap-2 leading-relaxed ${
                   isDark 

@@ -33,6 +33,9 @@ export interface VideoProject {
   isRecent?: boolean;
   proofUrl?: string; // Link de comprovação de autoria de edição (ex: Google Drive, OneDrive, etc.)
   proofFormat?: VideoFormat; // Formato do vídeo de comprovação/projeto
+  createdAt?: string; // ISO string de criação do registro
+  createdAtMs?: number; // Timestamp numérico milissegundos para desempate estrito
+  updatedAt?: string; // ISO string de atualização
 }
 
 export type SortOrder = 'chronological_asc' | 'chronological_desc' | 'title_asc';

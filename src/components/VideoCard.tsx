@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { motion } from 'motion/react';
 import { 
   Play, 
   Calendar, 
@@ -27,6 +28,7 @@ interface VideoCardProps {
   onDeleteVideo?: (id: string) => void;
   theme: ThemeMode;
   disableSpans?: boolean;
+  index?: number;
 }
 
 export const VideoCard: React.FC<VideoCardProps> = ({
@@ -36,6 +38,7 @@ export const VideoCard: React.FC<VideoCardProps> = ({
   onDeleteVideo,
   theme,
   disableSpans = false,
+  index = 0,
 }) => {
   const isDark = theme === 'dark';
   const isVertical = video.format === 'vertical';
@@ -112,9 +115,18 @@ export const VideoCard: React.FC<VideoCardProps> = ({
   };
 
   return (
-    <div
+    <motion.div
       id={`video-card-${video.id}`}
-      className={`group relative flex flex-col rounded-lg overflow-hidden border transition-all duration-300 ease-out transform hover:-translate-y-1.5 hover:scale-[1.018] active:scale-[0.99] will-change-transform ${
+      layout="position"
+      initial={{ opacity: 0, y: 16, scale: 0.98 }}
+      animate={{ opacity: 1, y: 0, scale: 1 }}
+      exit={{ opacity: 0, scale: 0.95, transition: { duration: 0.15 } }}
+      transition={{
+        duration: 0.35,
+        delay: Math.min(index * 0.04, 0.3),
+        ease: [0.22, 1, 0.36, 1],
+      }}
+      className={`group relative flex flex-col rounded-lg overflow-hidden border transition-colors duration-300 will-change-transform ${
         disableSpans
           ? 'w-full'
           : isVertical
@@ -344,6 +356,6 @@ export const VideoCard: React.FC<VideoCardProps> = ({
           </div>
         </div>
       </div>
-    </div>
+    </motion.div>
   );
 };

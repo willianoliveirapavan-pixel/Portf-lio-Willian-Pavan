@@ -341,23 +341,23 @@ export const CategoryFilter: React.FC<CategoryFilterProps> = ({
                   : 'chronological_asc'
               )
             }
-            className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md border text-[10px] uppercase tracking-wider font-mono font-medium transition-all whitespace-nowrap h-8.5 ${
+            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-[10px] uppercase tracking-wider font-mono font-medium transition-all whitespace-nowrap h-8.5 ${
               isDark
                 ? 'border-white/10 bg-white/5 text-white/80 hover:bg-white/10 hover:text-white'
                 : 'border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 hover:text-zinc-950 shadow-2xs'
             }`}
-            title="Alternar ordenação por data de publicação"
+            title="Alternar ordenação cronológica (Mais Recentes / Mais Antigos)"
           >
             <Calendar
               className={`w-3.5 h-3.5 ${isDark ? 'text-white/70' : 'text-zinc-500'}`}
             />
             <span>
-              {sortOrder === 'chronological_asc' ? 'Data Crescente' : 'Data Decrescente'}
+              {sortOrder === 'chronological_asc' ? 'Mais Antigos' : 'Mais Recentes'}
             </span>
             {sortOrder === 'chronological_asc' ? (
-              <ArrowUp className="w-2.5 h-2.5 opacity-60" />
+              <ArrowUp className="w-2.5 h-2.5 opacity-75 text-emerald-400" />
             ) : (
-              <ArrowDown className="w-2.5 h-2.5 opacity-60" />
+              <ArrowDown className="w-2.5 h-2.5 opacity-75 text-blue-400" />
             )}
           </button>
         </div>

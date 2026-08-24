@@ -153,8 +153,9 @@ export function subscribeToVideos(
         if (list.length > 0) {
           callback(list);
         } else {
-          // Se o banco estiver completamente vazio, semeia os vídeos padrão para que as alterações fiquem salvas
+          // Se o banco estiver completamente vazio, semeia os vídeos padrão e repassa imediatamente para a UI
           import('../data/defaultVideos').then(({ defaultVideos }) => {
+            callback(defaultVideos);
             const promises = defaultVideos.map((video) => {
               const videoId = video.id;
               const videoRef = doc(db, VIDEOS_COLLECTION, videoId);
@@ -167,15 +168,14 @@ export function subscribeToVideos(
             });
             Promise.all(promises)
               .then(() => {
-                console.log('Banco de dados semeado com sucesso com vídeos padrão.');
+                console.log('[Firestore] Banco semeado com sucesso.');
               })
               .catch((err) => {
-                console.error('Erro ao semear vídeos padrão no Firestore:', err);
+                console.warn('Aviso ao semear vídeos padrão no Firestore:', err);
               });
           }).catch((err) => {
-            console.error('Erro ao importar defaultVideos para semear:', err);
+            console.error('Erro ao importar defaultVideos:', err);
           });
-          callback([]);
         }
       },
       (error) => {

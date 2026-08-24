@@ -17,7 +17,8 @@ import {
   Upload,
   FileVideo,
   AlertCircle,
-  ShieldCheck
+  ShieldCheck,
+  Database
 } from 'lucide-react';
 import { VideoProject, VideoFormat, ThemeMode } from '../types';
 import { formatDateStrict } from '../utils/dateUtils';
@@ -247,6 +248,7 @@ export const EditVideoModal: React.FC<EditVideoModalProps> = ({
       proofFormat: proofUrl.trim() ? proofFormat : undefined,
       tools: tools.length > 0 ? tools : ['Premiere Pro', 'After Effects'],
       tags: tags.length > 0 ? tags : ['Edição Dinâmica', 'Sound Design'],
+      updatedAt: new Date().toISOString(),
     };
 
     try {
@@ -274,7 +276,7 @@ export const EditVideoModal: React.FC<EditVideoModalProps> = ({
     <div
       id="edit-video-modal"
       className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/90 backdrop-blur-md overflow-y-auto"
-      onClick={onClose}
+      onClick={isSubmitting ? undefined : onClose}
     >
       <div
         className={`relative w-full max-w-xl border rounded-xl shadow-2xl overflow-hidden my-6 transition-colors ${
@@ -284,6 +286,98 @@ export const EditVideoModal: React.FC<EditVideoModalProps> = ({
         }`}
         onClick={(e) => e.stopPropagation()}
       >
+        {/* Indicador Visual de Carregamento e Skeleton durante Processamento */}
+        {isSubmitting && (
+          <div 
+            id="edit-video-loading-overlay"
+            className={`absolute inset-0 z-40 flex flex-col items-center justify-center p-6 backdrop-blur-md transition-all duration-300 ${
+              isDark ? 'bg-[#0e0e0e]/90 text-white' : 'bg-white/95 text-zinc-900'
+            }`}
+          >
+            <div className={`w-full max-w-md p-6 rounded-xl border shadow-2xl flex flex-col items-center text-center space-y-4 ${
+              isDark ? 'bg-zinc-950/95 border-white/15' : 'bg-white border-zinc-200'
+            }`}>
+              {/* Spinner animado */}
+              <div className="relative flex items-center justify-center">
+                <div className="w-14 h-14 rounded-full border-2 border-emerald-500/20 border-t-emerald-500 animate-spin" />
+                <Loader2 className="w-6 h-6 absolute text-emerald-500 animate-spin" />
+              </div>
+
+              <div className="space-y-1">
+                <div className="flex items-center justify-center gap-2">
+                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping" />
+                  <h3 className="font-mono font-bold text-xs uppercase tracking-wider">
+                    Carregando...
+                  </h3>
+                </div>
+                <p className={`text-[11px] font-mono ${isDark ? 'text-white/60' : 'text-zinc-500'}`}>
+                  Gravando alterações do vídeo com segurança...
+                </p>
+              </div>
+
+              {/* Skeleton visual progressivo simulando o card e campos atualizados */}
+              <div className={`w-full p-3 rounded-lg border space-y-2.5 ${
+                isDark ? 'bg-white/[0.02] border-white/10' : 'bg-zinc-50 border-zinc-200'
+              }`}>
+                <div className="flex items-center gap-3">
+                  <div className={`w-14 h-9 rounded-md animate-pulse shrink-0 ${
+                    isDark ? 'bg-white/10' : 'bg-zinc-300'
+                  }`} />
+                  <div className="flex-1 space-y-1.5 min-w-0">
+                    <div className={`h-2.5 rounded-full w-4/5 animate-pulse ${
+                      isDark ? 'bg-white/15' : 'bg-zinc-300'
+                    }`} />
+                    <div className={`h-2 rounded-full w-1/2 animate-pulse ${
+                      isDark ? 'bg-white/10' : 'bg-zinc-200'
+                    }`} />
+                  </div>
+                </div>
+                
+                <div className="grid grid-cols-3 gap-2 pt-1">
+                  <div className={`h-2 rounded-full animate-pulse ${isDark ? 'bg-white/10' : 'bg-zinc-200'}`} />
+                  <div className={`h-2 rounded-full animate-pulse ${isDark ? 'bg-white/10' : 'bg-zinc-200'}`} />
+                  <div className={`h-2 rounded-full animate-pulse ${isDark ? 'bg-white/10' : 'bg-zinc-200'}`} />
+                </div>
+              </div>
+
+              <div className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-[10px] font-mono border ${
+                isDark 
+                  ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400' 
+                  : 'bg-emerald-50 border-emerald-200 text-emerald-700'
+              }`}>
+                <Loader2 className="w-3 h-3 animate-spin" />
+                <span>Persistindo metadados e atualizando lista...</span>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Feedback visual de Sucesso após confirmação */}
+        {successMsg && !isSubmitting && (
+          <div 
+            id="edit-video-success-overlay"
+            className={`absolute inset-0 z-40 flex flex-col items-center justify-center p-6 backdrop-blur-md transition-all duration-300 ${
+              isDark ? 'bg-[#0e0e0e]/90 text-white' : 'bg-white/95 text-zinc-900'
+            }`}
+          >
+            <div className={`w-full max-w-md p-6 rounded-xl border shadow-2xl flex flex-col items-center text-center space-y-3 ${
+              isDark ? 'bg-zinc-950/95 border-emerald-500/30' : 'bg-white border-emerald-200'
+            }`}>
+              <div className="w-12 h-12 rounded-full bg-emerald-500/20 text-emerald-500 flex items-center justify-center">
+                <CheckCircle2 className="w-6 h-6" />
+              </div>
+              <div className="space-y-1">
+                <h3 className="font-mono font-bold text-xs uppercase tracking-wider text-emerald-500">
+                  Atualização Concluída!
+                </h3>
+                <p className={`text-[11px] font-mono ${isDark ? 'text-white/60' : 'text-zinc-500'}`}>
+                  Vídeo e metadados atualizados com sucesso.
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* Cabeçalho do Modal */}
         <div
           className={`flex items-center justify-between p-4 sm:p-5 border-b ${
@@ -319,7 +413,8 @@ export const EditVideoModal: React.FC<EditVideoModalProps> = ({
           </div>
           <button
             onClick={onClose}
-            className={`p-2 rounded-lg transition-colors ${
+            disabled={isSubmitting}
+            className={`p-2 rounded-lg transition-colors disabled:opacity-30 ${
               isDark
                 ? 'hover:bg-white/10 text-white/60 hover:text-white'
                 : 'hover:bg-zinc-100 text-zinc-500 hover:text-zinc-900'

@@ -124,16 +124,16 @@ export default function App() {
   // Perfil do Editor
   const [profile] = useState<EditorProfile>(defaultEditorProfile);
 
-  // Lista de vídeos sincronizada com Firebase Firestore (com garantia de capas)
+  // Lista de vídeos sincronizada com Firebase Firestore (com garantia de capas e ordenação pelos mais recentes)
   const [videos, setVideos] = useState<VideoProject[]>(() => {
     try {
       const cached = localStorage.getItem(STORAGE_KEY_VIDEOS_CACHE);
       if (cached) {
         const parsed = JSON.parse(cached);
-        if (Array.isArray(parsed)) return parsed.map(ensureVideoThumbnail);
+        if (Array.isArray(parsed)) return sortVideosChronologicalDesc(parsed.map(ensureVideoThumbnail));
       }
     } catch {}
-    return defaultVideos.map(ensureVideoThumbnail);
+    return sortVideosChronologicalDesc(defaultVideos.map(ensureVideoThumbnail));
   });
 
   const [isInitialLoading, setIsInitialLoading] = useState(true);
@@ -262,7 +262,7 @@ export default function App() {
   useEffect(() => {
     const unsubscribe = subscribeToVideos(
       (firestoreVideos) => {
-        const sanitized = firestoreVideos.map(ensureVideoThumbnail);
+        const sanitized = sortVideosChronologicalDesc(firestoreVideos.map(ensureVideoThumbnail));
         setVideos(sanitized);
         setIsInitialLoading(false);
         try {
@@ -468,12 +468,20 @@ export default function App() {
     }
   }, [videos, selectedCategory, selectedSubcategory, formatFilter, searchQuery, sortOrder]);
 
-  // Adicionar novo vídeo com persistência no Firestore
+  // Adicionar novo vídeo com persistência no Firestore (sempre no topo da lista)
   const handleAddVideo = async (newVideo: VideoProject) => {
-    // Atualização otimista
-    setVideos((prev) => [newVideo, ...prev]);
+    const sanitizedNew = ensureVideoThumbnail(newVideo);
+    setVideos((prev) => {
+      const nextList = [sanitizedNew, ...prev.filter((v) => v.id !== sanitizedNew.id)];
+      try {
+        localStorage.setItem(STORAGE_KEY_VIDEOS_CACHE, JSON.stringify(nextList));
+      } catch (e) {
+        console.warn('Cache local salvo com aviso:', e);
+      }
+      return nextList;
+    });
     try {
-      await saveVideoToFirestore(newVideo);
+      await saveVideoToFirestore(sanitizedNew);
     } catch (err) {
       console.error('Erro ao salvar vídeo no Firestore:', err);
     }
@@ -481,15 +489,21 @@ export default function App() {
 
   // Atualizar vídeo existente com persistência no Firestore
   const handleUpdateVideo = async (updatedVideo: VideoProject) => {
-    // Atualização otimista local
-    setVideos((prev) =>
-      prev.map((v) => (v.id === updatedVideo.id ? updatedVideo : v))
-    );
-    if (selectedVideo?.id === updatedVideo.id) {
-      setSelectedVideo(updatedVideo);
+    const sanitizedUpdated = ensureVideoThumbnail(updatedVideo);
+    setVideos((prev) => {
+      const nextList = prev.map((v) => (v.id === sanitizedUpdated.id ? sanitizedUpdated : v));
+      try {
+        localStorage.setItem(STORAGE_KEY_VIDEOS_CACHE, JSON.stringify(nextList));
+      } catch (e) {
+        console.warn('Cache local salvo com aviso:', e);
+      }
+      return nextList;
+    });
+    if (selectedVideo?.id === sanitizedUpdated.id) {
+      setSelectedVideo(sanitizedUpdated);
     }
     try {
-      await saveVideoToFirestore(updatedVideo);
+      await saveVideoToFirestore(sanitizedUpdated);
     } catch (err) {
       console.error('Erro ao atualizar vídeo no Firestore:', err);
     }
@@ -497,7 +511,15 @@ export default function App() {
 
   // Excluir vídeo com persistência no Firestore
   const handleDeleteVideo = async (id: string) => {
-    setVideos((prev) => prev.filter((v) => v.id !== id));
+    setVideos((prev) => {
+      const nextList = prev.filter((v) => v.id !== id);
+      try {
+        localStorage.setItem(STORAGE_KEY_VIDEOS_CACHE, JSON.stringify(nextList));
+      } catch (e) {
+        console.warn('Cache local salvo com aviso:', e);
+      }
+      return nextList;
+    });
     if (selectedVideo?.id === id) {
       setSelectedVideo(null);
     }

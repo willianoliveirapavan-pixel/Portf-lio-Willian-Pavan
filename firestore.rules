@@ -21,11 +21,11 @@ service cloud.firestore {
       return isSignedIn();
     }
 
-    // Portfolio videos: Public read is required for visitors to view the portfolio.
-    // WRITE access is restricted to authenticated sessions and validated schemas.
+    // Portfolio videos: Permite leitura pública aos visitantes do portfólio.
+    // Gravação e exclusão são restritas estritamente a administradores autenticados.
     match /videos/{videoId} {
       allow read: if true;
-      allow write: if isSignedIn();
+      allow write: if isAdmin();
     }
 
     // User private data: Partitioned strictly by UID for Row-Level Security

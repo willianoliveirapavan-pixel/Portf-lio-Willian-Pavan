@@ -54,23 +54,55 @@ export function formatDateStrict(dateInput: Date | string): string {
 }
 
 /**
+ * Extrai timestamp numérico de postagem/criação de um item para desempate
+ */
+function getItemTimestamp(item: any): number {
+  if (item.createdAtMs && typeof item.createdAtMs === 'number') {
+    return item.createdAtMs;
+  }
+  if (item.createdAt && typeof item.createdAt === 'string') {
+    const t = new Date(item.createdAt).getTime();
+    if (!isNaN(t) && t > 0) return t;
+  }
+  if (item.updatedAt && typeof item.updatedAt === 'string') {
+    const t = new Date(item.updatedAt).getTime();
+    if (!isNaN(t) && t > 0) return t;
+  }
+  if (item.id && typeof item.id === 'string' && item.id.startsWith('vid-')) {
+    const numericPart = parseInt(item.id.replace('vid-', ''), 10);
+    if (!isNaN(numericPart) && numericPart > 1000000000) {
+      return numericPart;
+    }
+  }
+  return 0;
+}
+
+/**
  * Ordena lista de projetos de vídeo cronologicamente em ordem crescente (mais antigo -> mais recente)
  */
 export function sortVideosChronologicalAsc<T extends { date: string }>(videos: T[]): T[] {
   return [...videos].sort((a, b) => {
     const timeA = parseDateString(a.date).getTime();
     const timeB = parseDateString(b.date).getTime();
-    return timeA - timeB;
+    if (timeA !== timeB) {
+      return timeA - timeB;
+    }
+    return getItemTimestamp(a) - getItemTimestamp(b);
   });
 }
 
 /**
  * Ordena lista de projetos de vídeo cronologicamente em ordem decrescente (mais recente -> mais antigo)
+ * Garante que os últimos vídeos postados/adicionados fiquem sempre na frente.
  */
 export function sortVideosChronologicalDesc<T extends { date: string }>(videos: T[]): T[] {
   return [...videos].sort((a, b) => {
     const timeA = parseDateString(a.date).getTime();
     const timeB = parseDateString(b.date).getTime();
-    return timeB - timeA;
+    if (timeB !== timeA) {
+      return timeB - timeA;
+    }
+    // Desempate prioritário: timestamp de criação/postagem mais recente na frente
+    return getItemTimestamp(b) - getItemTimestamp(a);
   });
 }

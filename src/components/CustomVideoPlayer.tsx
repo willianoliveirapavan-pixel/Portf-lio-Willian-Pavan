@@ -16,12 +16,14 @@ interface CustomVideoPlayerProps {
   video: VideoProject;
   theme: ThemeMode;
   autoPlay?: boolean;
+  useDirectFramePoster?: boolean;
 }
 
 export const CustomVideoPlayer: React.FC<CustomVideoPlayerProps> = ({
   video,
   theme,
   autoPlay = true,
+  useDirectFramePoster = false,
 }) => {
   const isVertical = video.format === 'vertical';
   const playerContainerRef = useRef<HTMLDivElement>(null);
@@ -42,30 +44,6 @@ export const CustomVideoPlayer: React.FC<CustomVideoPlayerProps> = ({
 
   const initialDuration = parseDurationToSeconds(video.duration);
 
-  // Estados de controle do player e lazy loading
-  const [hasStarted, setHasStarted] = useState<boolean>(autoPlay);
-  const [showPoster, setShowPoster] = useState<boolean>(!autoPlay);
-  const [isIframeLoading, setIsIframeLoading] = useState<boolean>(false);
-  const pendingSeekTimeRef = useRef<number | null>(null);
-
-  const [isPlaying, setIsPlaying] = useState<boolean>(false);
-  const [currentTime, setCurrentTime] = useState<number>(0);
-  const [duration, setDuration] = useState<number>(initialDuration);
-  const [volume, setVolume] = useState<number>(1);
-  const [isMuted, setIsMuted] = useState<boolean>(false);
-  const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
-  const [showControls, setShowControls] = useState<boolean>(true);
-   const [playbackRate, setPlaybackRate] = useState<number>(1);
-  const [showSpeedMenu, setShowSpeedMenu] = useState<boolean>(false);
-  const [selectedQuality, setSelectedQuality] = useState<'auto' | '1080p' | '720p' | '480p'>('1080p'); // Inicia em 1080p por padrão para qualidade máxima impecável!
-  const [showQualityMenu, setShowQualityMenu] = useState<boolean>(false);
-  const [isHoveringTimeline, setIsHoveringTimeline] = useState<boolean>(false);
-  const [hoverPosition, setHoverPosition] = useState<number>(0);
-
-  const controlsTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-  
-  const [hasError, setHasError] = useState<boolean>(false);
-
   const isDrive = video.videoSource === 'drive' || !!(video.videoUrl && (video.videoUrl.includes('drive.google.com') || video.videoUrl.includes('docs.google.com')));
   const isVimeo = video.videoSource === 'vimeo' || !!(video.videoUrl && video.videoUrl.includes('vimeo.com'));
   const isMp4 = video.videoSource === 'mp4' || !!(video.videoUrl && (
@@ -85,16 +63,40 @@ export const CustomVideoPlayer: React.FC<CustomVideoPlayerProps> = ({
     return match ? match[1] : null;
   })();
 
+  // Estados de controle do player e lazy loading
+  const [hasStarted, setHasStarted] = useState<boolean>(autoPlay);
+  const [showPoster, setShowPoster] = useState<boolean>(!autoPlay);
+  const [isIframeLoading, setIsIframeLoading] = useState<boolean>(autoPlay && (isYouTube || isVimeo || isDrive));
+  const pendingSeekTimeRef = useRef<number | null>(null);
+
+  const [isPlaying, setIsPlaying] = useState<boolean>(autoPlay);
+  const [currentTime, setCurrentTime] = useState<number>(0);
+  const [duration, setDuration] = useState<number>(initialDuration);
+  const [volume, setVolume] = useState<number>(1);
+  const [isMuted, setIsMuted] = useState<boolean>(false);
+  const [isFullscreen, setIsFullscreen] = useState<boolean>(false);
+  const [showControls, setShowControls] = useState<boolean>(true);
+   const [playbackRate, setPlaybackRate] = useState<number>(1);
+  const [showSpeedMenu, setShowSpeedMenu] = useState<boolean>(false);
+  const [selectedQuality, setSelectedQuality] = useState<'auto' | '1080p' | '720p' | '480p'>('1080p'); // Inicia em 1080p por padrão para qualidade máxima impecável!
+  const [showQualityMenu, setShowQualityMenu] = useState<boolean>(false);
+  const [isHoveringTimeline, setIsHoveringTimeline] = useState<boolean>(false);
+  const [hoverPosition, setHoverPosition] = useState<number>(0);
+
+  const controlsTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  
+  const [hasError, setHasError] = useState<boolean>(false);
+
   // Resetar estados de erro e reprodução ao trocar de vídeo
   useEffect(() => {
     setHasError(false);
-    setIsPlaying(false);
+    setIsPlaying(autoPlay);
     setCurrentTime(0);
     setDuration(0);
-    setHasStarted(false);
-    setShowPoster(true);
-    setIsIframeLoading(false);
-  }, [video.id, video.videoUrl]);
+    setHasStarted(autoPlay);
+    setShowPoster(!autoPlay);
+    setIsIframeLoading(autoPlay && (isYouTube || isVimeo || isDrive));
+  }, [video.id, video.videoUrl, autoPlay, isYouTube, isVimeo, isDrive]);
 
   // Formatar segundos em mm:ss
   const formatTime = (secs: number) => {
@@ -277,6 +279,46 @@ export const CustomVideoPlayer: React.FC<CustomVideoPlayerProps> = ({
     };
   }, []);
 
+  // Para vídeos diretos (MP4/WebM), pré-posiciona no frame ou inicia reprodução automática
+  useEffect(() => {
+    const videoEl = videoElementRef.current;
+    if (!videoEl) return;
+
+    if (autoPlay) {
+      const playPromise = videoEl.play();
+      if (playPromise !== undefined) {
+        playPromise
+          .then(() => {
+            setIsPlaying(true);
+          })
+          .catch((err) => {
+            console.warn('Autoplay bloqueado pelo navegador, tentando reproduzir mudo:', err);
+            videoEl.muted = true;
+            setIsMuted(true);
+            videoEl.play().then(() => setIsPlaying(true)).catch(() => {});
+          });
+      }
+    } else {
+      const handleLoadedData = () => {
+        if (videoEl.currentTime === 0) {
+          try {
+            videoEl.currentTime = 0.5;
+          } catch {
+            // ignore
+          }
+        }
+      };
+
+      videoEl.addEventListener('loadeddata', handleLoadedData);
+      videoEl.addEventListener('loadedmetadata', handleLoadedData);
+
+      return () => {
+        videoEl.removeEventListener('loadeddata', handleLoadedData);
+        videoEl.removeEventListener('loadedmetadata', handleLoadedData);
+      };
+    }
+  }, [autoPlay, video.embedUrl, video.videoUrl]);
+
    // Auto-hide controls
   const handleMouseMove = () => {
     setShowControls(true);
@@ -457,12 +499,14 @@ export const CustomVideoPlayer: React.FC<CustomVideoPlayerProps> = ({
           {showPoster && (
             <div className="absolute inset-0 w-full h-full z-15 flex flex-col items-center justify-center bg-black transition-opacity duration-500">
               {/* Imagem de Capa do Vídeo */}
-              <img
-                src={video.thumbnailUrl || getFallbackCover(video.category, video.format)}
-                alt={video.title}
-                className="absolute inset-0 w-full h-full object-cover opacity-80 transition-transform duration-700 group-hover/player:scale-103"
-                referrerPolicy="no-referrer"
-              />
+              {(video.thumbnailUrl || !useDirectFramePoster) && (
+                <img
+                  src={video.thumbnailUrl || getFallbackCover(video.category, video.format)}
+                  alt={video.title}
+                  className="absolute inset-0 w-full h-full object-cover opacity-80 transition-transform duration-700 group-hover/player:scale-103"
+                  referrerPolicy="no-referrer"
+                />
+              )}
               {/* Gradiente de Profundidade */}
               <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-black/60" />
               
@@ -542,7 +586,8 @@ export const CustomVideoPlayer: React.FC<CustomVideoPlayerProps> = ({
             <video
               ref={videoElementRef}
               src={video.embedUrl || video.videoUrl}
-              poster={video.thumbnailUrl || getFallbackCover(video.category, video.format)}
+              poster={video.thumbnailUrl || (useDirectFramePoster ? undefined : getFallbackCover(video.category, video.format))}
+              preload="auto"
               autoPlay={autoPlay}
               playsInline
               controlsList="nodownload"
@@ -575,14 +620,30 @@ export const CustomVideoPlayer: React.FC<CustomVideoPlayerProps> = ({
         </div>
       )}
 
-      {/* Camada Transparente de Clique no Meio para Play/Pause (Ativa em MP4/HTML5) */}
+      {/* Camada de Play e Clique no Meio para Play/Pause (Ativa em MP4/HTML5) */}
       {!(isYouTube || isVimeo || isDrive) && !hasError && (
-        <div 
-          onClick={handleVideoTap} 
-          onContextMenu={(e) => e.preventDefault()}
-          onDragStart={(e) => e.preventDefault()}
-          className="absolute inset-0 cursor-pointer z-10"
-        />
+        <>
+          <div 
+            onClick={handleVideoTap} 
+            onContextMenu={(e) => e.preventDefault()}
+            onDragStart={(e) => e.preventDefault()}
+            className="absolute inset-0 cursor-pointer z-10"
+          />
+          {!isPlaying && (
+            <div 
+              onClick={handleVideoTap}
+              className="absolute inset-0 z-12 flex items-center justify-center cursor-pointer pointer-events-auto bg-black/15 backdrop-blur-[0.5px] transition-opacity duration-300 group/centerplay"
+            >
+              <button
+                type="button"
+                className="w-13 h-13 rounded-full bg-zinc-950/80 hover:bg-white text-white hover:text-black flex items-center justify-center border border-white/20 hover:border-white transition-all duration-300 shadow-2xl hover:scale-105 active:scale-95 cursor-pointer"
+                title="Reproduzir vídeo"
+              >
+                <Play className="w-5 h-5 fill-current translate-x-0.5" />
+              </button>
+            </div>
+          )}
+        </>
       )}
 
       {/* Barra de Controles Inferior Customizada do Site - Ultra Clean e Discreta */}

@@ -1,4 +1,5 @@
 import React from 'react';
+import { AnimatePresence } from 'motion/react';
 import { 
   Film, 
   Gamepad2, 
@@ -207,53 +208,6 @@ export const VideoGrid: React.FC<VideoGridProps> = ({
   // Se o usuário selecionou 'Todos', organizamos e separamos por categorias ordenadas cronologicamente
   const shouldGroupByCategories = selectedCategory === 'Todos';
 
-  // Função avançada para preencher lacunas de forma que o Grid CSS com 'grid-auto-flow: dense' encaixe tudo perfeitamente sem espaços vazios.
-  // Vídeos horizontais ocupam col-span-4 (peso 4 no desktop) e verticais ocupam col-span-3 (peso 3 no desktop).
-  // Para que o grid feche perfeitamente sem lacunas no final, a soma total dos pesos no desktop deve ser um múltiplo exato de 12.
-  const padToTwelveColumns = (currentList: VideoProject[]): VideoProject[] => {
-    const getWeight = (v: VideoProject) => (v.format === 'vertical' ? 3 : 4);
-    const getSum = (list: VideoProject[]) => list.reduce((acc, v) => acc + getWeight(v), 0);
-
-    const padded = [...currentList];
-    let sum = getSum(padded);
-
-    // Garante um mínimo de pelo menos 12 de peso total (equivalente a 1 linha completa no desktop)
-    const minWeight = currentList.length > 0 ? 12 : 0;
-    
-    // Obter vídeos do acervo completo que não estão no grid atual para usar como preenchimento
-    const others = allVideos.filter((v) => !padded.some((pl) => pl.id === v.id));
-
-    // Enquanto a soma total de colunas não for múltiplo de 12 ou não atingir o peso mínimo:
-    let attempts = 0;
-    while ((sum < minWeight || sum % 12 !== 0) && others.length > 0 && attempts < 24) {
-      attempts++;
-      const remainder = sum % 12;
-      const neededToFill = 12 - remainder;
-
-      // Escolhe o formato ideal para fechar o múltiplo de 12
-      let bestIndex = -1;
-      if (neededToFill === 3 || neededToFill === 9 || neededToFill === 6) {
-        bestIndex = others.findIndex((v) => v.format === 'vertical');
-      } else if (neededToFill === 4 || neededToFill === 8) {
-        bestIndex = others.findIndex((v) => v.format !== 'vertical');
-      }
-
-      // Se não achou com o peso ideal, pega o primeiro disponível
-      if (bestIndex === -1) {
-        bestIndex = 0;
-      }
-
-      const selected = others.splice(bestIndex, 1)[0];
-      padded.push({
-        ...selected,
-        isRecommendation: true,
-      });
-      sum = getSum(padded);
-    }
-
-    return padded;
-  };
-
   // Obter categorias únicas presentes nos vídeos filtrados
   const distinctCategories: string[] = Array.from(new Set(videos.map((v) => v.category)));
 
@@ -286,7 +240,7 @@ export const VideoGrid: React.FC<VideoGridProps> = ({
           const categoryVideos = videos.filter((v) => v.category === category);
           if (categoryVideos.length === 0) return null;
 
-          const paddedCategoryVideos: VideoProject[] = padToTwelveColumns(categoryVideos).map(enrichVideoWithRecentFlag);
+          const enrichedCategoryVideos: VideoProject[] = categoryVideos.map(enrichVideoWithRecentFlag);
 
           return (
             <section
@@ -337,16 +291,19 @@ export const VideoGrid: React.FC<VideoGridProps> = ({
 
               {/* Grid Inteligente Unificado com Fluxo Denso (12 colunas) */}
               <div className="grid grid-cols-12 grid-flow-row-dense gap-5 sm:gap-6">
-                {paddedCategoryVideos.map((video) => (
-                  <VideoCard
-                    key={video.id}
-                    video={video}
-                    onSelectVideo={onSelectVideo}
-                    onEditVideo={onEditVideo}
-                    onDeleteVideo={onDeleteVideo}
-                    theme={theme}
-                  />
-                ))}
+                <AnimatePresence mode="popLayout">
+                  {enrichedCategoryVideos.map((video, idx) => (
+                    <VideoCard
+                      key={video.id}
+                      video={video}
+                      onSelectVideo={onSelectVideo}
+                      onEditVideo={onEditVideo}
+                      onDeleteVideo={onDeleteVideo}
+                      theme={theme}
+                      index={idx}
+                    />
+                  ))}
+                </AnimatePresence>
               </div>
             </section>
           );
@@ -356,13 +313,13 @@ export const VideoGrid: React.FC<VideoGridProps> = ({
   }
 
   // Quando visualizando uma categoria específica ou busca
-  const paddedVideos: VideoProject[] = padToTwelveColumns(videos).map(enrichVideoWithRecentFlag);
+  const displayedVideos: VideoProject[] = videos.map(enrichVideoWithRecentFlag);
 
-  // Determinar IDs exibidos nos grids acima para preencher a seção recomendada inferior sem repetição
+  // Determinar IDs exibidos no grid acima para preencher a seção recomendada inferior sem repetição
   const allShownIds = new Set<string>();
-  paddedVideos.forEach((v) => allShownIds.add(v.id));
+  displayedVideos.forEach((v) => allShownIds.add(v.id));
 
-  // Obter outros vídeos do portfólio para a seção "Recomendados" sem repetir os já exibidos
+  // Obter outros vídeos do portfólio para a seção "Mais do meu Portfólio (Recomendados)" sem repetir os já exibidos
   const otherVideos: VideoProject[] = allVideos
     .filter((v) => !allShownIds.has(v.id))
     .slice(0, 8)
@@ -372,16 +329,19 @@ export const VideoGrid: React.FC<VideoGridProps> = ({
     <div id="video-portfolio-grid" className="space-y-10">
       {/* Grid Inteligente Unificado com Fluxo Denso (12 colunas) */}
       <div className="grid grid-cols-12 grid-flow-row-dense gap-5 sm:gap-6">
-        {paddedVideos.map((video) => (
-          <VideoCard
-            key={video.id}
-            video={video}
-            onSelectVideo={onSelectVideo}
-            onEditVideo={onEditVideo}
-            onDeleteVideo={onDeleteVideo}
-            theme={theme}
-          />
-        ))}
+        <AnimatePresence mode="popLayout">
+          {displayedVideos.map((video, idx) => (
+            <VideoCard
+              key={video.id}
+              video={video}
+              onSelectVideo={onSelectVideo}
+              onEditVideo={onEditVideo}
+              onDeleteVideo={onDeleteVideo}
+              theme={theme}
+              index={idx}
+            />
+          ))}
+        </AnimatePresence>
       </div>
 
       {/* Seção Recomendada para preencher espaço vazio (evitar tela vazia) */}
@@ -396,17 +356,20 @@ export const VideoGrid: React.FC<VideoGridProps> = ({
             </h3>
           </div>
           <div className="grid gap-5 sm:gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
-            {otherVideos.map((video) => (
-              <VideoCard
-                key={video.id}
-                video={video}
-                onSelectVideo={onSelectVideo}
-                onEditVideo={onEditVideo}
-                onDeleteVideo={onDeleteVideo}
-                theme={theme}
-                disableSpans={true}
-              />
-            ))}
+            <AnimatePresence mode="popLayout">
+              {otherVideos.map((video, idx) => (
+                <VideoCard
+                  key={video.id}
+                  video={video}
+                  onSelectVideo={onSelectVideo}
+                  onEditVideo={onEditVideo}
+                  onDeleteVideo={onDeleteVideo}
+                  theme={theme}
+                  disableSpans={true}
+                  index={idx}
+                />
+              ))}
+            </AnimatePresence>
           </div>
         </div>
       )}
