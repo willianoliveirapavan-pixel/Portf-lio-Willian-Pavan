@@ -72,7 +72,7 @@ export const SecurityRulesModal: React.FC<SecurityRulesModalProps> = ({
       onClick={onClose}
     >
       <div
-        className={`relative w-full max-w-2xl border rounded-xl shadow-2xl overflow-hidden my-6 transition-colors ${
+        className={`relative w-full max-w-2xl border rounded-3xl shadow-2xl overflow-hidden my-6 transition-colors ${
           isDark
             ? 'bg-[#0a0a0a] border-white/10 text-white'
             : 'bg-white border-zinc-200 text-zinc-900'
@@ -90,19 +90,19 @@ export const SecurityRulesModal: React.FC<SecurityRulesModalProps> = ({
               className={`w-4 h-4 ${isDark ? 'text-white' : 'text-zinc-900'}`}
             />
             <h3
-              className={`text-sm font-bold uppercase tracking-wider font-['Syne',sans-serif] ${
+              className={`text-sm font-bold uppercase tracking-wider font-display ${
                 isDark ? 'text-white' : 'text-zinc-900'
               }`}
             >
-              Regras de Segurança do Firestore (Security Rules)
+              Regras de Segurança do Banco de Dados
             </h3>
           </div>
           <button
             onClick={onClose}
-            className={`p-1.5 rounded transition-colors ${
+            className={`p-2 rounded-full transition-all ${
               isDark
-                ? 'bg-white/5 text-white/50 hover:text-white'
-                : 'bg-zinc-100 text-zinc-500 hover:text-zinc-900'
+                ? 'bg-white/5 text-white/50 hover:text-white hover:bg-white/10'
+                : 'bg-zinc-100 text-zinc-500 hover:text-zinc-900 hover:bg-zinc-200'
             }`}
           >
             <X className="w-4 h-4" />
@@ -116,11 +116,11 @@ export const SecurityRulesModal: React.FC<SecurityRulesModalProps> = ({
               isDark ? 'text-white/70' : 'text-zinc-700'
             }`}
           >
-            Regras de segurança configuradas para garantir que os usuários só consigam ler e gravar documentos em suas próprias sub-coleções, utilizando o ID do usuário (UID) do Firebase Auth:
+            Regras de segurança configuradas para garantir que os usuários só consigam ler e gravar documentos em suas próprias sub-coleções, utilizando o ID do usuário (UID) de autenticação segura:
           </p>
 
           <div
-            className={`relative rounded-lg p-5 font-mono text-[11px] overflow-x-auto border ${
+            className={`relative rounded-2xl p-5 font-mono text-[11px] overflow-x-auto border ${
               isDark
                 ? 'bg-black border-white/10 text-white/80'
                 : 'bg-zinc-950 border-zinc-800 text-zinc-200'
@@ -128,7 +128,7 @@ export const SecurityRulesModal: React.FC<SecurityRulesModalProps> = ({
           >
             <button
               onClick={handleCopy}
-              className="absolute top-3 right-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-white/10 hover:bg-white/20 text-white border border-white/10 transition-colors text-[10px] uppercase font-mono tracking-wider"
+              className="absolute top-3 right-3 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-white border border-white/10 transition-colors text-[10px] uppercase font-mono tracking-wider"
             >
               {copied ? (
                 <>
@@ -154,10 +154,10 @@ export const SecurityRulesModal: React.FC<SecurityRulesModalProps> = ({
         >
           <button
             onClick={onClose}
-            className={`px-4 py-2 rounded-md font-mono text-xs uppercase tracking-wider font-medium border transition-colors ${
+            className={`px-5 py-2.5 rounded-full font-mono text-xs uppercase tracking-wider font-medium border transition-all ${
               isDark
                 ? 'bg-white/5 text-white/70 hover:text-white hover:bg-white/10 border-white/10'
-                : 'bg-zinc-100 text-zinc-700 hover:text-zinc-950 hover:bg-zinc-200 border-zinc-300'
+                : 'bg-zinc-100 text-zinc-700 hover:text-zinc-950 hover:bg-zinc-200 border-zinc-300 shadow-2xs'
             }`}
           >
             Fechar

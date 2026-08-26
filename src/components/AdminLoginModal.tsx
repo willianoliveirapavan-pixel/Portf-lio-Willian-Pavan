@@ -118,7 +118,7 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({
 
       {/* Card do Modal */}
       <div
-        className={`relative w-full max-w-md rounded-2xl border shadow-2xl overflow-hidden transition-all z-10 ${
+        className={`relative w-full max-w-md rounded-3xl border shadow-2xl overflow-hidden transition-all z-10 ${
           isDark 
             ? 'bg-[#0a0a0a] border-white/10 text-[#F5F5F5]' 
             : 'bg-white border-zinc-200 text-zinc-900'
@@ -126,13 +126,13 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({
       >
         {/* Cabeçalho */}
         <div
-          className={`flex items-center justify-between p-5 border-b ${
+          className={`flex items-center justify-between p-6 border-b ${
             isDark ? 'border-white/10 bg-white/[0.02]' : 'border-zinc-200 bg-zinc-50'
           }`}
         >
           <div className="flex items-center gap-3">
             <div
-              className={`p-2 rounded-lg border ${
+              className={`p-2.5 rounded-2xl border ${
                 isAdmin
                   ? 'bg-emerald-500/10 text-emerald-500 border-emerald-500/20'
                   : isDark
@@ -143,7 +143,7 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({
               {isAdmin ? <Unlock className="w-5 h-5" /> : <Lock className="w-5 h-5" />}
             </div>
             <div>
-              <h2 className="text-sm font-bold uppercase tracking-wider font-['Outfit',sans-serif]">
+              <h2 className="text-sm font-bold uppercase tracking-wider font-display">
                 {isAdmin ? 'Modo Editor Ativo' : 'Área Restrita do Editor'}
               </h2>
               <p
@@ -160,7 +160,7 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({
 
           <button
             onClick={onClose}
-            className={`p-2 rounded-lg transition-colors ${
+            className={`p-2 rounded-full transition-all ${
               isDark
                 ? 'hover:bg-white/10 text-white/60 hover:text-white'
                 : 'hover:bg-zinc-200 text-zinc-500 hover:text-zinc-900'
@@ -177,7 +177,7 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({
             /* Estado quando JA ESTA LOGADO como Admin */
             <div className="space-y-4">
               <div
-                className={`p-4 rounded-xl border flex items-start gap-3 ${
+                className={`p-4 rounded-2xl border flex items-start gap-3 ${
                   isDark
                     ? 'bg-emerald-950/20 border-emerald-800/30 text-emerald-300'
                     : 'bg-emerald-50 border-emerald-200 text-emerald-900'
@@ -201,7 +201,7 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({
                     onLogout();
                     onClose();
                   }}
-                  className={`w-full py-3 px-4 rounded-xl font-mono text-xs font-bold uppercase tracking-widest border transition-all flex items-center justify-center gap-2 ${
+                  className={`w-full py-3 px-5 rounded-full font-mono text-xs font-bold uppercase tracking-widest border transition-all flex items-center justify-center gap-2 ${
                     isDark
                       ? 'bg-rose-950/40 hover:bg-rose-900/60 text-rose-200 border-rose-800/50'
                       : 'bg-rose-50 hover:bg-rose-100 text-rose-800 border-rose-200'
@@ -214,10 +214,10 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({
                 <button
                   type="button"
                   onClick={onClose}
-                  className={`w-full py-2.5 px-4 rounded-xl font-mono text-xs font-semibold uppercase tracking-wider border transition-colors ${
+                  className={`w-full py-2.5 px-5 rounded-full font-mono text-xs font-semibold uppercase tracking-wider border transition-all ${
                     isDark
                       ? 'bg-white/5 hover:bg-white/10 text-white/80 border-white/10'
-                      : 'bg-zinc-100 hover:bg-zinc-200 text-zinc-700 border-zinc-200'
+                      : 'bg-zinc-100 hover:bg-zinc-200 text-zinc-700 border-zinc-200 shadow-2xs'
                   }`}
                 >
                   Continuar Editando
@@ -240,7 +240,7 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({
 
                   <div className="relative">
                     <div
-                      className={`absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none ${
+                      className={`absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none ${
                         isDark ? 'text-white/40' : 'text-zinc-400'
                       }`}
                     >
@@ -256,7 +256,7 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({
                       placeholder="Digite sua senha..."
                       autoFocus
                       disabled={isLoading}
-                      className={`w-full pl-9 pr-10 py-3 rounded-xl border text-xs font-mono focus:outline-hidden focus:ring-1 transition-colors disabled:opacity-50 ${
+                      className={`w-full pl-10 pr-10 py-3 rounded-full border text-xs font-mono focus:outline-hidden focus:ring-1 transition-colors disabled:opacity-50 ${
                         isDark
                           ? 'bg-white/5 border-white/10 text-white placeholder-white/30 focus:border-white focus:ring-white'
                           : 'bg-white border-zinc-300 text-zinc-900 placeholder-zinc-400 focus:border-zinc-900 focus:ring-zinc-900'
@@ -266,7 +266,7 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({
                     <button
                       type="button"
                       onClick={() => setShowPasscode(!showPasscode)}
-                      className={`absolute inset-y-0 right-0 pr-3 flex items-center transition-colors ${
+                      className={`absolute inset-y-0 right-0 pr-3.5 flex items-center transition-colors ${
                         isDark ? 'text-white/40 hover:text-white' : 'text-zinc-400 hover:text-zinc-900'
                       }`}
                       title={showPasscode ? 'Ocultar senha' : 'Exibir senha'}
@@ -278,7 +278,7 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({
 
                 {errorMsg && (
                   <div
-                    className={`p-3 rounded-lg border text-xs font-mono flex items-center gap-2 ${
+                    className={`p-3 rounded-xl border text-xs font-mono flex items-center gap-2 ${
                       isDark
                         ? 'bg-rose-950/40 text-rose-300 border-rose-900/50'
                         : 'bg-rose-50 text-rose-800 border-rose-200'
@@ -291,7 +291,7 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({
 
                 {successMsg && (
                   <div
-                    className={`p-3 rounded-lg border text-xs font-mono flex items-center gap-2 ${
+                    className={`p-3 rounded-xl border text-xs font-mono flex items-center gap-2 ${
                       isDark
                         ? 'bg-emerald-950/40 text-emerald-300 border-emerald-900/50'
                         : 'bg-emerald-50 text-emerald-800 border-emerald-200'
@@ -302,14 +302,14 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({
                   </div>
                 )}
 
-                <div className="pt-2 flex items-center justify-end gap-2">
+                <div className="pt-2 flex items-center justify-end gap-2.5">
                   <button
                     type="button"
                     onClick={onClose}
-                    className={`px-4 py-2.5 rounded-xl font-mono text-xs uppercase tracking-wider border transition-colors ${
+                    className={`px-5 py-2.5 rounded-full font-mono text-xs uppercase tracking-wider border transition-all ${
                       isDark
                         ? 'border-white/10 text-white/70 hover:bg-white/5'
-                        : 'border-zinc-200 text-zinc-600 hover:bg-zinc-100'
+                        : 'border-zinc-200 text-zinc-600 hover:bg-zinc-100 shadow-2xs'
                     }`}
                   >
                     Cancelar
@@ -318,10 +318,10 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({
                   <button
                     type="submit"
                     disabled={isLoading}
-                    className={`px-5 py-2.5 rounded-xl font-mono text-xs font-bold uppercase tracking-widest transition-all shadow-md cursor-pointer hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50 ${
+                    className={`px-6 py-2.5 rounded-full font-mono text-xs font-bold uppercase tracking-widest transition-all shadow-md cursor-pointer hover:scale-[1.02] active:scale-[0.98] disabled:opacity-50 ${
                       isDark
-                        ? 'bg-white text-black hover:bg-white/90'
-                        : 'bg-zinc-900 text-white hover:bg-black'
+                        ? 'bg-white text-black hover:bg-white/90 shadow-white/10'
+                        : 'bg-zinc-900 text-white hover:bg-black shadow-zinc-400/20'
                     }`}
                   >
                     {isLoading ? 'Entrando...' : 'Desbloquear'}

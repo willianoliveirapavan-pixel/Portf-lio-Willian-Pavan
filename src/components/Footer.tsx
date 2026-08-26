@@ -1,7 +1,7 @@
 import React from 'react';
 import { 
   MessageSquare, 
-  Mail, 
+  Sparkles, 
   ArrowUp,
   ShieldCheck,
   CheckCircle2,
@@ -51,7 +51,7 @@ export const Footer: React.FC<FooterProps> = ({
         {/* Bloco de Aviso Legal & Garantia de Autoria 100% */}
         <div
           id="legal-authenticity-card"
-          className={`p-5 rounded-lg border transition-colors ${
+          className={`p-6 rounded-2xl border transition-colors ${
             isDark
               ? 'bg-white/[0.02] border-white/10'
               : 'bg-white border-zinc-200 shadow-xs'
@@ -59,7 +59,7 @@ export const Footer: React.FC<FooterProps> = ({
         >
           <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
             <div className="flex items-start gap-3.5">
-              <div className="p-2 rounded-md bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 shrink-0 mt-0.5">
+              <div className="p-2.5 rounded-xl bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 shrink-0 mt-0.5">
                 <ShieldCheck className="w-5 h-5" />
               </div>
               <div className="space-y-1">
@@ -69,7 +69,7 @@ export const Footer: React.FC<FooterProps> = ({
                     Aviso Legal • Autoria 100% Própria Garantida
                   </span>
                   <span
-                    className={`text-[9px] font-mono uppercase px-2 py-0.5 rounded border ${
+                    className={`text-[9px] font-mono uppercase px-2.5 py-0.5 rounded-full border ${
                       isDark
                         ? 'bg-white/5 border-white/10 text-white/50'
                         : 'bg-zinc-100 border-zinc-200 text-zinc-600'
@@ -91,10 +91,10 @@ export const Footer: React.FC<FooterProps> = ({
             {onOpenLegalNotice && (
               <button
                 onClick={onOpenLegalNotice}
-                className={`shrink-0 px-3.5 py-2 rounded-md border text-[11px] font-mono uppercase tracking-wider font-semibold transition-colors flex items-center gap-1.5 ${
+                className={`shrink-0 px-4 py-2 rounded-full border text-[11px] font-mono uppercase tracking-wider font-semibold transition-all flex items-center gap-1.5 ${
                   isDark
                     ? 'bg-white/5 hover:bg-white/10 border-white/15 text-white/80 hover:text-white'
-                    : 'bg-zinc-50 hover:bg-zinc-100 border-zinc-300 text-zinc-800'
+                    : 'bg-zinc-50 hover:bg-zinc-100 border-zinc-300 text-zinc-800 shadow-2xs'
                 }`}
               >
                 <FileCheck className="w-3.5 h-3.5 text-emerald-500" />
@@ -110,7 +110,7 @@ export const Footer: React.FC<FooterProps> = ({
             <div className="flex items-center gap-3">
               <BrandLogo variant="icon" size="sm" />
               <span
-                className={`font-black text-sm uppercase tracking-wider font-['Outfit',sans-serif] ${
+                className={`font-black text-sm uppercase tracking-wider font-display ${
                   isDark ? 'text-white' : 'text-zinc-900'
                 }`}
               >
@@ -154,10 +154,10 @@ export const Footer: React.FC<FooterProps> = ({
               ].map((spec) => (
                 <span
                   key={spec}
-                  className={`px-2 py-0.5 rounded text-[10px] font-mono uppercase tracking-wider border ${
+                  className={`px-2.5 py-0.5 rounded-full text-[10px] font-mono uppercase tracking-wider border ${
                     isDark
                       ? 'bg-white/5 text-white/70 border-white/10'
-                      : 'bg-white text-zinc-700 border-zinc-200 shadow-xs'
+                      : 'bg-white text-zinc-700 border-zinc-200 shadow-2xs'
                   }`}
                 >
                   {spec}
@@ -182,17 +182,17 @@ export const Footer: React.FC<FooterProps> = ({
             >
               Entre em contato para avaliar seu projeto, cronograma e orçamentos.
             </p>
-            <div className="flex flex-wrap gap-2.5 pt-1 justify-start md:justify-end">
+            <div className="flex flex-wrap gap-2 pt-1 justify-start md:justify-end">
               <a
                 href={`https://wa.me/${cleanWhatsappNumber}?text=${encodeURIComponent(
                   'Olá! Vi seu portfólio de edição e gostaria de solicitar um orçamento.'
                 )}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className={`px-4 py-2 text-xs uppercase tracking-widest font-mono font-bold transition-all rounded-md flex items-center gap-1.5 shadow-xs ${
+                className={`px-4 py-2 text-xs uppercase tracking-widest font-mono font-bold transition-all rounded-full flex items-center gap-1.5 shadow-2xs ${
                   isDark
-                    ? 'bg-white text-black hover:bg-white/90'
-                    : 'bg-zinc-900 text-white hover:bg-black'
+                    ? 'bg-white text-black hover:bg-white/90 shadow-white/10'
+                    : 'bg-zinc-900 text-white hover:bg-black shadow-zinc-400/20'
                 }`}
               >
                 <MessageSquare className="w-3.5 h-3.5 text-emerald-500" />
@@ -201,14 +201,14 @@ export const Footer: React.FC<FooterProps> = ({
 
               <button
                 onClick={onOpenContactModal}
-                className={`px-4 py-2 border text-xs uppercase tracking-widest font-mono font-semibold transition-all rounded-md flex items-center gap-1.5 ${
+                className={`px-4 py-2 border text-xs uppercase tracking-widest font-mono font-semibold transition-all rounded-full flex items-center gap-1.5 ${
                   isDark
-                    ? 'border-white/20 text-white hover:bg-white hover:text-black'
-                    : 'border-zinc-300 text-zinc-800 hover:bg-zinc-900 hover:text-white bg-white'
+                    ? 'border-white/20 text-white hover:bg-white/10'
+                    : 'border-zinc-300 text-zinc-800 hover:bg-zinc-100 bg-white shadow-2xs'
                 }`}
               >
-                <Mail className="w-3.5 h-3.5" />
-                <span>E-mail</span>
+                <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+                <span>Orçamento</span>
               </button>
             </div>
           </div>

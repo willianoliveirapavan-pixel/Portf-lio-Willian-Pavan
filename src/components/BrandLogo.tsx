@@ -7,11 +7,15 @@ interface BrandLogoProps {
   title?: string;
 }
 
+/**
+ * Componente do Emblema Oficial e Logo de Willian Pavan
+ * Compatível com tema escuro e claro, vetorizado em alta definição.
+ */
 export const BrandLogo: React.FC<BrandLogoProps> = ({
   variant = 'full',
   className = '',
   size = 'md',
-  title = 'Willian Pavan - Editor'
+  title = 'Willian Pavan - Editor de Vídeo'
 }) => {
   if (variant === 'icon') {
     const sizeClasses = {
@@ -23,21 +27,15 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
 
     return (
       <div 
-        className={`relative inline-flex items-center justify-center shrink-0 select-none overflow-hidden transition-transform duration-300 hover:scale-105 ${sizeClasses} ${className}`}
+        className={`relative inline-flex items-center justify-center shrink-0 select-none overflow-hidden transition-all duration-300 hover:scale-105 ${sizeClasses} ${className}`}
         title={title}
       >
         <img 
-          src="/favicon.png" 
-          onError={(e) => {
-            // Se o arquivo png não estiver presente na pasta public, usa o fallback svg de alta definição
-            const target = e.currentTarget;
-            if (target.src.endsWith('.png')) {
-              target.src = '/favicon.svg';
-            }
-          }}
+          src="/favicon.svg" 
           alt="Willian Pavan Ícone" 
-          className="w-full h-full object-contain drop-shadow-md"
+          className="w-full h-full object-contain drop-shadow-[0_2px_8px_rgba(0,168,255,0.3)]"
           draggable={false}
+          loading="eager"
         />
       </div>
     );
@@ -57,17 +55,11 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
       title={title}
     >
       <img 
-        src="/logo.png" 
-        onError={(e) => {
-          // Se o arquivo png não estiver presente na pasta public, usa o fallback svg de alta definição
-          const target = e.currentTarget;
-          if (target.src.endsWith('.png')) {
-            target.src = '/logo-willian-pavan.svg';
-          }
-        }}
-        alt="Editor Willian Pavan Logo" 
-        className={`w-auto ${heightClasses} object-contain drop-shadow-[0_4px_12px_rgba(0,100,255,0.25)]`}
+        src="/logo-willian-pavan.svg" 
+        alt="Editor Willian Pavan Logo Oficial" 
+        className={`w-auto ${heightClasses} object-contain drop-shadow-[0_4px_16px_rgba(0,168,255,0.25)]`}
         draggable={false}
+        loading="eager"
       />
     </div>
   );

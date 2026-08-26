@@ -2,9 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { 
   X, 
   MessageSquare, 
-  Mail, 
-  Copy, 
-  Check, 
   Sparkles,
   ExternalLink,
   Film
@@ -15,7 +12,7 @@ interface ContactModalProps {
   isOpen: boolean;
   onClose: () => void;
   profile: EditorProfile;
-  initialPreferredChannel?: 'whatsapp' | 'email';
+  initialPreferredChannel?: 'whatsapp';
   referenceVideo?: VideoProject | null;
   theme: ThemeMode;
 }
@@ -31,7 +28,6 @@ export const ContactModal: React.FC<ContactModalProps> = ({
   const [videoQuantity, setVideoQuantity] = useState('1 a 4 vídeos / mês');
   const [projectDetails, setProjectDetails] = useState('');
   const [clientName, setClientName] = useState('');
-  const [copiedEmail, setCopiedEmail] = useState(false);
 
   // Pré-ajustar tipo de projeto se houver vídeo de referência
   useEffect(() => {
@@ -74,21 +70,6 @@ Vi seu portfólio e quero um vídeo com esse padrão de qualidade!`;
     window.open(url, '_blank');
   };
 
-  const handleSendEmail = () => {
-    const msg = buildMessage();
-    const subject = referenceVideo 
-      ? `Orçamento de Edição [Estilo: ${referenceVideo.title}] - ${clientName || 'Projeto'}`
-      : `Orçamento de Edição de Vídeo: ${projectType} - ${clientName || 'Projeto'}`;
-    const url = `mailto:${profile.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(msg)}`;
-    window.location.href = url;
-  };
-
-  const handleCopyEmail = () => {
-    navigator.clipboard.writeText(profile.email);
-    setCopiedEmail(true);
-    setTimeout(() => setCopiedEmail(false), 2000);
-  };
-
   return (
     <div
       id="contact-quote-modal"
@@ -96,7 +77,7 @@ Vi seu portfólio e quero um vídeo com esse padrão de qualidade!`;
       onClick={onClose}
     >
       <div
-        className={`relative w-full max-w-lg border rounded-xl shadow-2xl overflow-hidden my-6 transition-colors ${
+        className={`relative w-full max-w-lg border rounded-3xl shadow-2xl overflow-hidden my-6 transition-colors ${
           isDark
             ? 'bg-[#0a0a0a] border-white/10 text-white'
             : 'bg-white border-zinc-200 text-zinc-900'
@@ -114,19 +95,19 @@ Vi seu portfólio e quero um vídeo com esse padrão de qualidade!`;
               className={`w-4 h-4 ${isDark ? 'text-white' : 'text-zinc-900'}`}
             />
             <h3
-              className={`text-sm font-bold uppercase tracking-wider font-['Outfit',sans-serif] ${
+              className={`text-sm font-bold uppercase tracking-wider font-display ${
                 isDark ? 'text-white' : 'text-zinc-900'
               }`}
             >
-              {referenceVideo ? 'Quero um Vídeo Neste Estilo' : 'Solicitar Orçamento de Edição'}
+              {referenceVideo ? 'Quero um Vídeo Neste Estilo' : 'Solicitar Orçamento no WhatsApp'}
             </h3>
           </div>
           <button
             onClick={onClose}
-            className={`p-1.5 rounded transition-colors ${
+            className={`p-2 rounded-full transition-all ${
               isDark
-                ? 'bg-white/5 text-white/50 hover:text-white'
-                : 'bg-zinc-100 text-zinc-500 hover:text-zinc-900'
+                ? 'bg-white/5 text-white/60 hover:text-white hover:bg-white/10'
+                : 'bg-zinc-100 text-zinc-500 hover:text-zinc-900 hover:bg-zinc-200'
             }`}
           >
             <X className="w-4 h-4" />
@@ -138,7 +119,7 @@ Vi seu portfólio e quero um vídeo com esse padrão de qualidade!`;
           {/* Card Informativo do Vídeo Selecionado / Link de Referência */}
           {referenceVideo && (
             <div
-              className={`p-3 rounded-lg border flex items-start gap-3 transition-colors ${
+              className={`p-3.5 rounded-2xl border flex items-start gap-3 transition-colors ${
                 isDark
                   ? 'bg-emerald-950/20 border-emerald-800/40 text-emerald-300'
                   : 'bg-emerald-50 border-emerald-200 text-emerald-900'
@@ -148,7 +129,7 @@ Vi seu portfólio e quero um vídeo com esse padrão de qualidade!`;
               <div className="flex-1 min-w-0">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-mono text-[10px] font-bold uppercase tracking-widest">
-                    Vídeo Escolhido como Referência
+                    Vídeo de Referência
                   </span>
                   {referenceVideo.videoUrl && (
                     <a
@@ -169,7 +150,7 @@ Vi seu portfólio e quero um vídeo com esse padrão de qualidade!`;
                   {referenceVideo.videoUrl || referenceVideo.embedUrl}
                 </p>
                 <p className="text-[9px] opacity-70 font-mono mt-1">
-                  ✓ O link deste vídeo será incluído automaticamente no seu WhatsApp e E-mail!
+                  ✓ O link deste vídeo será incluído automaticamente na sua mensagem de WhatsApp!
                 </p>
               </div>
             </div>
@@ -188,7 +169,7 @@ Vi seu portfólio e quero um vídeo com esse padrão de qualidade!`;
               placeholder="Ex: Pedro / Canal TechDaily"
               value={clientName || ''}
               onChange={(e) => setClientName(e.target.value)}
-              className={`w-full px-3.5 py-2.5 border rounded-md focus:outline-none transition-colors ${
+              className={`w-full px-4 py-2.5 border rounded-xl focus:outline-none transition-colors ${
                 isDark
                   ? 'bg-white/5 border-white/10 text-white placeholder-white/30 focus:border-white/40'
                   : 'bg-zinc-50 border-zinc-300 text-zinc-900 placeholder-zinc-400 focus:border-zinc-700'
@@ -208,7 +189,7 @@ Vi seu portfólio e quero um vídeo com esse padrão de qualidade!`;
               <select
                 value={projectType || ''}
                 onChange={(e) => setProjectType(e.target.value)}
-                className={`w-full px-3.5 py-2.5 border rounded-md focus:outline-none transition-colors font-mono ${
+                className={`w-full px-3.5 py-2.5 border rounded-xl focus:outline-none transition-colors font-mono ${
                   isDark
                     ? 'bg-zinc-900 border-white/10 text-white focus:border-white/40'
                     : 'bg-zinc-50 border-zinc-300 text-zinc-900 focus:border-zinc-700'
@@ -238,7 +219,7 @@ Vi seu portfólio e quero um vídeo com esse padrão de qualidade!`;
               <select
                 value={videoQuantity || ''}
                 onChange={(e) => setVideoQuantity(e.target.value)}
-                className={`w-full px-3.5 py-2.5 border rounded-md focus:outline-none transition-colors font-mono ${
+                className={`w-full px-3.5 py-2.5 border rounded-xl focus:outline-none transition-colors font-mono ${
                   isDark
                     ? 'bg-zinc-900 border-white/10 text-white focus:border-white/40'
                     : 'bg-zinc-50 border-zinc-300 text-zinc-900 focus:border-zinc-700'
@@ -265,7 +246,7 @@ Vi seu portfólio e quero um vídeo com esse padrão de qualidade!`;
               placeholder="Ex: Quero cortes dinâmicos com legendas animadas, trilha sonora imersiva e sound design no mesmo estilo do vídeo..."
               value={projectDetails || ''}
               onChange={(e) => setProjectDetails(e.target.value)}
-              className={`w-full px-3.5 py-2.5 border rounded-md focus:outline-none transition-colors resize-none ${
+              className={`w-full px-4 py-2.5 border rounded-xl focus:outline-none transition-colors resize-none ${
                 isDark
                   ? 'bg-white/5 border-white/10 text-white placeholder-white/30 focus:border-white/40'
                   : 'bg-zinc-50 border-zinc-300 text-zinc-900 placeholder-zinc-400 focus:border-zinc-700'
@@ -273,78 +254,32 @@ Vi seu portfólio e quero um vídeo com esse padrão de qualidade!`;
             />
           </div>
 
-          {/* Botões de Ação Direta */}
+          {/* Botão de Ação Direta pelo WhatsApp */}
           <div
             className={`pt-4 border-t space-y-3 ${
               isDark ? 'border-white/10' : 'border-zinc-200'
             }`}
           >
-            <p
-              className={`text-[10px] font-mono font-semibold uppercase tracking-widest ${
-                isDark ? 'text-white/50' : 'text-zinc-500'
-              }`}
-            >
-              Enviar proposta com link de referência incluído:
-            </p>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <button
-                id="contact-modal-send-whatsapp"
-                onClick={handleSendWhatsApp}
-                className={`flex items-center justify-center gap-2 py-3 px-4 rounded-md font-mono text-xs uppercase tracking-widest font-bold transition-all shadow-xs ${
-                  isDark
-                    ? 'text-black bg-white hover:bg-white/90'
-                    : 'text-white bg-zinc-900 hover:bg-black'
-                }`}
-              >
-                <MessageSquare className="w-4 h-4 fill-current text-emerald-500" />
-                <span>WhatsApp</span>
-              </button>
-
-              <button
-                id="contact-modal-send-email"
-                onClick={handleSendEmail}
-                className={`flex items-center justify-center gap-2 py-3 px-4 rounded-md font-mono text-xs uppercase tracking-widest font-semibold border transition-all ${
-                  isDark
-                    ? 'text-white bg-white/5 hover:bg-white/10 border-white/20'
-                    : 'text-zinc-800 bg-zinc-100 hover:bg-zinc-200 border-zinc-300'
-                }`}
-              >
-                <Mail className="w-4 h-4" />
-                <span>E-mail</span>
-              </button>
-            </div>
-
-            {/* Cópia rápida do E-mail */}
-            <div
-              className={`flex items-center justify-between p-2.5 rounded border text-[11px] font-mono ${
+            <button
+              id="contact-modal-send-whatsapp"
+              onClick={handleSendWhatsApp}
+              className={`w-full flex items-center justify-center gap-2.5 py-3.5 px-6 rounded-full font-mono text-xs uppercase tracking-widest font-bold transition-all shadow-md hover:scale-101 ${
                 isDark
-                  ? 'bg-white/5 border-white/10 text-white/60'
-                  : 'bg-zinc-50 border-zinc-200 text-zinc-600'
+                  ? 'text-black bg-white hover:bg-white/90 shadow-white/10'
+                  : 'text-white bg-zinc-900 hover:bg-black shadow-zinc-400/20'
               }`}
             >
-              <span className="truncate">{profile.email}</span>
-              <button
-                onClick={handleCopyEmail}
-                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded transition-colors ${
-                  isDark
-                    ? 'bg-white/10 hover:bg-white/20 text-white'
-                    : 'bg-zinc-200 hover:bg-zinc-300 text-zinc-900'
-                }`}
-              >
-                {copiedEmail ? (
-                  <>
-                    <Check className="w-3 h-3 text-emerald-500" />
-                    <span>Copiado!</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy className="w-3 h-3" />
-                    <span>Copiar</span>
-                  </>
-                )}
-              </button>
-            </div>
+              <MessageSquare className="w-4 h-4 fill-current text-emerald-500" />
+              <span>Enviar Proposta Direto no WhatsApp</span>
+            </button>
+            
+            <p
+              className={`text-center text-[10px] font-mono ${
+                isDark ? 'text-white/40' : 'text-zinc-500'
+              }`}
+            >
+              Atendimento ágil diretamente pelo WhatsApp: {profile.whatsapp}
+            </p>
           </div>
         </div>
       </div>

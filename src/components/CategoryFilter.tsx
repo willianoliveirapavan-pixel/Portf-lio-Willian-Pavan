@@ -14,9 +14,7 @@ import {
   ChevronDown,
   CornerDownRight,
   X,
-  Check,
-  Sparkles,
-  SlidersHorizontal
+  Check
 } from 'lucide-react';
 import { SortOrder, VideoFormat, ThemeMode } from '../types';
 
@@ -39,8 +37,8 @@ interface CategoryFilterProps {
   onSearchChange: (query: string) => void;
   sortOrder: SortOrder;
   onSortChange: (order: SortOrder) => void;
-  formatFilter: 'all' | VideoFormat;
-  onFormatFilterChange: (format: 'all' | VideoFormat) => void;
+  formatFilter?: 'all' | VideoFormat;
+  onFormatFilterChange?: (format: 'all' | VideoFormat) => void;
   totalVideosCount: number;
   filteredCount?: number;
   theme: ThemeMode;
@@ -60,8 +58,6 @@ export const CategoryFilter: React.FC<CategoryFilterProps> = ({
   onSearchChange,
   sortOrder,
   onSortChange,
-  formatFilter,
-  onFormatFilterChange,
   totalVideosCount,
   filteredCount,
   theme,
@@ -91,7 +87,6 @@ export const CategoryFilter: React.FC<CategoryFilterProps> = ({
   // Atalho de teclado para focar na pesquisa (/ ou Ctrl+K) e Esc para limpar
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Pressionar / fora de inputs ou Ctrl+K/Cmd+K para focar busca
       if (
         (e.key === '/' && document.activeElement !== searchInputRef.current && !['INPUT', 'TEXTAREA'].includes((document.activeElement?.tagName || ''))) ||
         ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k')
@@ -101,7 +96,6 @@ export const CategoryFilter: React.FC<CategoryFilterProps> = ({
         searchInputRef.current?.select();
       }
 
-      // Esc para limpar ou desfocar
       if (e.key === 'Escape' && document.activeElement === searchInputRef.current) {
         if (searchQuery) {
           onSearchChange('');
@@ -142,42 +136,210 @@ export const CategoryFilter: React.FC<CategoryFilterProps> = ({
     }, 180);
   };
 
-  // Ícones específicos para cada categoria
+  // Ícones específicos para cada categoria (compactos)
   const getCategoryIcon = (cat: string) => {
     switch (cat.toLowerCase()) {
       case 'todos':
-        return <LayoutGrid className="w-3.5 h-3.5" />;
+        return <LayoutGrid className="w-3 h-3" />;
       case 'gameplays':
-        return <Gamepad2 className="w-3.5 h-3.5" />;
+        return <Gamepad2 className="w-3 h-3" />;
       case 'vlogs':
-        return <Camera className="w-3.5 h-3.5" />;
+        return <Camera className="w-3 h-3" />;
       case 'vídeos verticais':
       case 'videos verticais':
       case 'reels':
       case 'shorts':
-        return <Smartphone className="w-3.5 h-3.5" />;
+        return <Smartphone className="w-3 h-3" />;
       case 'comerciais':
-        return <Tv className="w-3.5 h-3.5" />;
+        return <Tv className="w-3 h-3" />;
       case 'motion & vfx':
       case 'motion':
-        return <Layers className="w-3.5 h-3.5" />;
+        return <Layers className="w-3 h-3" />;
       default:
-        return <Film className="w-3.5 h-3.5" />;
+        return <Film className="w-3 h-3" />;
     }
   };
 
   const effectiveCount = filteredCount !== undefined ? filteredCount : totalVideosCount;
-  const isFiltered = searchQuery.trim().length > 0 || selectedCategory !== 'Todos' || selectedSubcategory !== 'Todas' || formatFilter !== 'all';
 
   return (
-    <section id="portfolio-filters" className="w-full relative z-30 space-y-2.5">
-      {/* Barra de Controles: Busca com Glow e Filtros de Formato/Ordenação */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
-        {/* Campo de Busca com Efeito Glow e Feedback em Tempo Real */}
-        <div className="relative flex-1 max-w-md group">
-          {/* Efeito Glow / Aura Luminosa ao focar ou digitar */}
+    <section id="portfolio-filters" className="w-full relative z-30 space-y-2">
+      {/* 1. MENU DE CATEGORIAS (POSICIONADO ACIMA DA BARRA DE PESQUISA) */}
+      <div 
+        ref={navContainerRef}
+        id="hierarchical-menu-container" 
+        className={`p-1 rounded-full border transition-colors relative ${
+          isDark ? 'bg-white/[0.02] border-white/10' : 'bg-zinc-50 border-zinc-200 shadow-2xs'
+        }`}
+      >
+        <div className="flex items-center gap-1 sm:gap-1.5 flex-wrap">
+          {categories.map((category) => {
+            const isSelected = selectedCategory.toLowerCase() === category.toLowerCase();
+            const count = categoryCounts[category] ?? 0;
+            const subs = categorySubcategoriesMap[category] || [];
+            const hasSubmenus = subs.length > 0;
+            const isHovered = hoveredCategory === category;
+            const isMobileOpen = mobileOpenCategory === category;
+            const isOpen = hasSubmenus && (isHovered || isMobileOpen);
+
+            return (
+              <div
+                key={category}
+                className="relative inline-flex"
+                onMouseEnter={() => hasSubmenus && handleMouseEnter(category)}
+                onMouseLeave={handleMouseLeave}
+              >
+                {/* Botão de Categoria Compacto e Discreto */}
+                <button
+                  id={`filter-category-${category.toLowerCase().replace(/\s+/g, '-')}`}
+                  onClick={() => {
+                    onSelectCategory(category);
+                    if (selectedCategory.toLowerCase() !== category.toLowerCase()) {
+                      onSelectSubcategory('Todas');
+                    }
+                    if (hasSubmenus) {
+                      setMobileOpenCategory(isMobileOpen ? null : category);
+                    }
+                  }}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] uppercase tracking-wider transition-all duration-150 border font-mono font-medium ${
+                    isSelected
+                      ? isDark
+                        ? 'bg-white text-black border-white shadow-xs font-bold'
+                        : 'bg-zinc-900 text-white border-zinc-900 shadow-xs font-bold'
+                      : isDark
+                      ? 'bg-white/5 text-white/70 border-white/10 hover:border-white/20 hover:text-white hover:bg-white/10'
+                      : 'bg-white text-zinc-700 border-zinc-200 hover:border-zinc-300 hover:text-zinc-950 shadow-2xs'
+                  }`}
+                >
+                  <span className={isSelected ? (isDark ? 'text-black' : 'text-white') : (isDark ? 'text-white/60' : 'text-zinc-500')}>
+                    {getCategoryIcon(category)}
+                  </span>
+                  <span>{category}</span>
+                  
+                  {/* Badge de contagem / Subcategoria ativa compacta */}
+                  <span
+                    className={`text-[9px] px-1.5 py-0.2 rounded-full font-mono font-semibold ${
+                      isSelected
+                        ? isDark
+                          ? 'bg-black/15 text-black font-bold'
+                          : 'bg-white/20 text-white font-bold'
+                        : isDark
+                        ? 'bg-white/10 text-white/60'
+                        : 'bg-zinc-100 text-zinc-600'
+                    }`}
+                  >
+                    {isSelected && selectedSubcategory !== 'Todas'
+                      ? `${selectedSubcategory} (${subcategoryCounts[selectedSubcategory] || count})`
+                      : count}
+                  </span>
+
+                  {hasSubmenus && (
+                    <ChevronDown
+                      className={`w-2.5 h-2.5 transition-transform duration-150 ${
+                        isOpen ? 'rotate-180' : 'opacity-40'
+                      }`}
+                    />
+                  )}
+                </button>
+
+                {/* Submenu Suspenso Flutuante Sobreposto Compacto */}
+                {isOpen && (
+                  <div
+                    onMouseEnter={() => handleMouseEnter(category)}
+                    onMouseLeave={handleMouseLeave}
+                    className={`absolute left-0 top-full mt-1.5 z-50 min-w-[210px] p-1.5 rounded-2xl border shadow-xl backdrop-blur-md animate-in fade-in-50 zoom-in-95 ${
+                      isDark
+                        ? 'bg-[#121212]/98 border-white/15 text-white shadow-black/80'
+                        : 'bg-white/98 border-zinc-200 text-zinc-900 shadow-zinc-300/60'
+                    }`}
+                  >
+                    <div className="text-[9px] font-mono uppercase tracking-widest px-2 py-0.5 opacity-50 border-b mb-1 border-current/10 flex items-center justify-between">
+                      <span>{category} › Submenus</span>
+                      <span>{subs.length} opções</span>
+                    </div>
+
+                    <div className="space-y-0.5">
+                      {/* Opção Todas */}
+                      <button
+                        onClick={() => {
+                          onSelectCategory(category);
+                          onSelectSubcategory('Todas');
+                          setHoveredCategory(null);
+                          setMobileOpenCategory(null);
+                        }}
+                        className={`w-full text-left flex items-center justify-between px-2.5 py-1 rounded-xl text-[11px] font-mono transition-colors ${
+                          isSelected && selectedSubcategory === 'Todas'
+                            ? isDark
+                              ? 'bg-white text-black font-bold'
+                              : 'bg-zinc-900 text-white font-bold'
+                            : isDark
+                            ? 'hover:bg-white/10 text-white/80 hover:text-white'
+                            : 'hover:bg-zinc-100 text-zinc-700 hover:text-zinc-950'
+                        }`}
+                      >
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-[9px]">●</span>
+                          <span>Todas as Gameplays / Vídeos</span>
+                        </div>
+                        <span className="text-[9px] font-mono opacity-70">
+                          ({count})
+                        </span>
+                      </button>
+
+                      {/* Lista de Submenus */}
+                      {subs.map((s) => {
+                        const isSubActive =
+                          isSelected &&
+                          selectedSubcategory.toLowerCase() === s.name.toLowerCase();
+
+                        return (
+                          <button
+                            key={s.name}
+                            onClick={() => {
+                              onSelectCategory(category);
+                              onSelectSubcategory(s.name);
+                              setHoveredCategory(null);
+                              setMobileOpenCategory(null);
+                            }}
+                            className={`w-full text-left flex items-center justify-between pl-3 pr-2 py-1 rounded-xl text-[11px] font-mono transition-colors ${
+                              isSubActive
+                                ? isDark
+                                  ? 'bg-white text-black font-bold'
+                                  : 'bg-zinc-900 text-white font-bold'
+                                : isDark
+                                ? 'hover:bg-white/10 text-white/80 hover:text-white'
+                                : 'hover:bg-zinc-100 text-zinc-700 hover:text-zinc-950'
+                            }`}
+                          >
+                            <div className="flex items-center gap-1.5">
+                              <CornerDownRight className="w-2.5 h-2.5 opacity-60 text-current shrink-0" />
+                              <span className="truncate">{s.name}</span>
+                            </div>
+
+                            <div className="flex items-center gap-1 shrink-0 ml-2">
+                              {isSubActive && <Check className="w-2.5 h-2.5" />}
+                              <span className="text-[9px] font-mono opacity-70">
+                                ({s.count})
+                              </span>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* 2. BARRA DE PESQUISA & ORDENAÇÃO (LOGO ABAIXO DO MENU DE CATEGORIAS) */}
+      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2">
+        {/* Campo de Busca com Efeito Glow Discreto */}
+        <div className="relative flex-1 group">
           <div
-            className={`absolute -inset-0.5 rounded-lg opacity-0 blur-sm transition-all duration-300 pointer-events-none ${
+            className={`absolute -inset-0.5 rounded-full opacity-0 blur-sm transition-all duration-300 pointer-events-none ${
               isSearchFocused || isTyping
                 ? isDark
                   ? 'opacity-100 bg-gradient-to-r from-white/20 via-zinc-400/30 to-white/20'
@@ -188,17 +350,17 @@ export const CategoryFilter: React.FC<CategoryFilterProps> = ({
 
           {/* Container Principal da Barra de Busca */}
           <div
-            className={`relative flex items-center rounded-md border transition-all duration-200 h-8.5 ${
+            className={`relative flex items-center rounded-full border transition-all duration-200 h-8 px-1 ${
               isSearchFocused
                 ? isDark
-                  ? 'bg-[#0f0f0f] border-white/50 shadow-[0_0_15px_rgba(255,255,255,0.18)]'
-                  : 'bg-white border-zinc-900 shadow-[0_0_15px_rgba(0,0,0,0.12)]'
+                  ? 'bg-[#0f0f0f] border-white/50 shadow-[0_0_12px_rgba(255,255,255,0.15)]'
+                  : 'bg-white border-zinc-900 shadow-[0_0_12px_rgba(0,0,0,0.1)]'
                 : isDark
                 ? 'bg-white/5 border-white/10 hover:border-white/25'
                 : 'bg-white border-zinc-300 hover:border-zinc-400 shadow-2xs'
             }`}
           >
-            {/* Ícone de Busca com Indicador de Digitação em Tempo Real */}
+            {/* Ícone de Busca com Indicador de Digitação */}
             <div
               className={`pl-2.5 pr-1 flex items-center transition-colors ${
                 isSearchFocused || isTyping
@@ -211,11 +373,11 @@ export const CategoryFilter: React.FC<CategoryFilterProps> = ({
               }`}
             >
               {isTyping ? (
-                <div className="w-3.5 h-3.5 flex items-center justify-center">
-                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping inline-block" />
+                <div className="w-3 h-3 flex items-center justify-center">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-ping inline-block" />
                 </div>
               ) : (
-                <Search className="w-3.5 h-3.5" />
+                <Search className="w-3 h-3" />
               )}
             </div>
 
@@ -229,14 +391,14 @@ export const CategoryFilter: React.FC<CategoryFilterProps> = ({
               onFocus={() => setIsSearchFocused(true)}
               onBlur={() => setIsSearchFocused(false)}
               onChange={handleSearchInputChange}
-              className={`w-full px-1.5 py-1 text-[11px] font-mono transition-colors focus:outline-none bg-transparent ${
+              className={`w-full px-2 py-0.5 text-xs transition-colors focus:outline-none bg-transparent ${
                 isDark
                   ? 'text-white placeholder-white/40'
                   : 'text-zinc-900 placeholder-zinc-400'
               }`}
             />
 
-            {/* Ações da Direita: Contador, Tecla de Atalho ou Botão de Limpar */}
+            {/* Ações da Direita */}
             <div className="pr-2 flex items-center gap-1.5 shrink-0">
               {searchQuery ? (
                 <button
@@ -245,20 +407,20 @@ export const CategoryFilter: React.FC<CategoryFilterProps> = ({
                     onSearchChange('');
                     searchInputRef.current?.focus();
                   }}
-                  className={`flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-mono uppercase tracking-wider transition-all ${
+                  className={`flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-mono uppercase tracking-wider transition-all ${
                     isDark
                       ? 'bg-white/10 hover:bg-white/20 text-white/70 hover:text-white'
                       : 'bg-zinc-100 hover:bg-zinc-200 text-zinc-600 hover:text-zinc-950'
                   }`}
                   title="Limpar busca (Esc)"
                 >
-                  <X className="w-3 h-3" />
+                  <X className="w-2.5 h-2.5" />
                   <span className="hidden xs:inline text-[9px]">Limpar</span>
                 </button>
               ) : (
                 <kbd
                   onClick={() => searchInputRef.current?.focus()}
-                  className={`hidden sm:inline-flex items-center px-1.5 py-0.5 text-[9px] font-mono rounded border transition-opacity cursor-pointer ${
+                  className={`hidden sm:inline-flex items-center px-1.5 py-0.2 text-[9px] font-mono rounded-full border transition-opacity cursor-pointer ${
                     isSearchFocused ? 'opacity-0' : 'opacity-60'
                   } ${
                     isDark
@@ -274,64 +436,8 @@ export const CategoryFilter: React.FC<CategoryFilterProps> = ({
           </div>
         </div>
 
-        {/* Controles de Formato e Ordenação Cronológica */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 sm:pb-0">
-          {/* Seletor de Formato (Horizontal / Vertical / Todos) */}
-          <div
-            className={`inline-flex rounded-md border p-0.5 text-[10px] h-8.5 items-center ${
-              isDark ? 'border-white/10 bg-white/5' : 'border-zinc-200 bg-zinc-100'
-            }`}
-          >
-            <button
-              id="filter-format-all"
-              onClick={() => onFormatFilterChange('all')}
-              className={`px-2 py-1 rounded text-[10px] uppercase tracking-wider font-mono font-medium transition-all ${
-                formatFilter === 'all'
-                  ? isDark
-                    ? 'bg-white text-black font-bold shadow-2xs'
-                    : 'bg-white text-zinc-900 font-bold shadow-2xs border border-zinc-200/60'
-                  : isDark
-                  ? 'text-white/60 hover:text-white'
-                  : 'text-zinc-600 hover:text-zinc-950'
-              }`}
-            >
-              Todos
-            </button>
-            <button
-              id="filter-format-horizontal"
-              onClick={() => onFormatFilterChange('horizontal')}
-              className={`px-2 py-1 rounded text-[10px] uppercase tracking-wider font-mono font-medium flex items-center gap-1 transition-all ${
-                formatFilter === 'horizontal'
-                  ? isDark
-                    ? 'bg-white text-black font-bold shadow-2xs'
-                    : 'bg-white text-zinc-900 font-bold shadow-2xs border border-zinc-200/60'
-                  : isDark
-                  ? 'text-white/60 hover:text-white'
-                  : 'text-zinc-600 hover:text-zinc-950'
-              }`}
-            >
-              <span>16:9</span>
-              <span className="hidden md:inline">Horizontal</span>
-            </button>
-            <button
-              id="filter-format-vertical"
-              onClick={() => onFormatFilterChange('vertical')}
-              className={`px-2 py-1 rounded text-[10px] uppercase tracking-wider font-mono font-medium flex items-center gap-1 transition-all ${
-                formatFilter === 'vertical'
-                  ? isDark
-                    ? 'bg-white text-black font-bold shadow-2xs'
-                    : 'bg-white text-zinc-900 font-bold shadow-2xs border border-zinc-200/60'
-                  : isDark
-                  ? 'text-white/60 hover:text-white'
-                  : 'text-zinc-600 hover:text-zinc-950'
-              }`}
-            >
-              <span>9:16</span>
-              <span className="hidden md:inline">Vertical</span>
-            </button>
-          </div>
-
-          {/* Botão de Ordenação Cronológica */}
+        {/* Botão de Ordenação Cronológica Compacto e Discreto */}
+        <div className="flex items-center gap-1.5 shrink-0 self-end sm:self-center">
           <button
             id="btn-sort-order"
             onClick={() =>
@@ -341,7 +447,7 @@ export const CategoryFilter: React.FC<CategoryFilterProps> = ({
                   : 'chronological_asc'
               )
             }
-            className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-[10px] uppercase tracking-wider font-mono font-medium transition-all whitespace-nowrap h-8.5 ${
+            className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-[10px] uppercase tracking-wider font-mono font-medium transition-all whitespace-nowrap h-8 ${
               isDark
                 ? 'border-white/10 bg-white/5 text-white/80 hover:bg-white/10 hover:text-white'
                 : 'border-zinc-200 bg-white text-zinc-700 hover:bg-zinc-50 hover:text-zinc-950 shadow-2xs'
@@ -349,7 +455,7 @@ export const CategoryFilter: React.FC<CategoryFilterProps> = ({
             title="Alternar ordenação cronológica (Mais Recentes / Mais Antigos)"
           >
             <Calendar
-              className={`w-3.5 h-3.5 ${isDark ? 'text-white/70' : 'text-zinc-500'}`}
+              className={`w-3 h-3 ${isDark ? 'text-white/70' : 'text-zinc-500'}`}
             />
             <span>
               {sortOrder === 'chronological_asc' ? 'Mais Antigos' : 'Mais Recentes'}
@@ -366,7 +472,7 @@ export const CategoryFilter: React.FC<CategoryFilterProps> = ({
       {/* Feedback Visual em Tempo Real da Busca Ativa */}
       {searchQuery.trim() && (
         <div
-          className={`flex items-center justify-between px-3 py-1.5 rounded-lg border text-xs font-mono transition-all animate-in fade-in-50 slide-in-from-top-1 ${
+          className={`flex items-center justify-between px-3 py-1.5 rounded-xl border text-xs font-mono transition-all animate-in fade-in-50 slide-in-from-top-1 ${
             isDark
               ? 'bg-white/[0.04] border-white/15 text-white/90 shadow-[0_0_12px_rgba(255,255,255,0.06)]'
               : 'bg-zinc-50 border-zinc-200 text-zinc-900 shadow-2xs'
@@ -387,7 +493,7 @@ export const CategoryFilter: React.FC<CategoryFilterProps> = ({
 
           <div className="flex items-center gap-2 shrink-0 pl-2">
             <span
-              className={`text-[10px] px-2 py-0.5 rounded font-bold font-mono ${
+              className={`text-[10px] px-2 py-0.5 rounded-full font-bold font-mono ${
                 effectiveCount > 0
                   ? isDark
                     ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30'
@@ -401,187 +507,16 @@ export const CategoryFilter: React.FC<CategoryFilterProps> = ({
             </span>
             <button
               onClick={() => onSearchChange('')}
-              className={`p-0.5 rounded transition-colors ${
+              className={`p-0.5 rounded-full transition-colors ${
                 isDark ? 'hover:bg-white/10 text-white/50 hover:text-white' : 'hover:bg-zinc-200 text-zinc-500 hover:text-zinc-900'
               }`}
               title="Limpar busca"
             >
-              <X className="w-3.5 h-3.5" />
+              <X className="w-3 h-3" />
             </button>
           </div>
         </div>
       )}
-
-      {/* Barra de Menus com Submenus Flutuantes (Hover Sobreposto Sem Empurrar a Tela) */}
-      <div 
-        ref={navContainerRef}
-        id="hierarchical-menu-container" 
-        className={`p-1.5 rounded-lg border transition-colors relative ${
-          isDark ? 'bg-white/[0.02] border-white/10' : 'bg-zinc-50 border-zinc-200 shadow-2xs'
-        }`}
-      >
-        <div className="flex items-center gap-1.5 flex-wrap">
-          {categories.map((category) => {
-            const isSelected = selectedCategory.toLowerCase() === category.toLowerCase();
-            const count = categoryCounts[category] ?? 0;
-            const subs = categorySubcategoriesMap[category] || [];
-            const hasSubmenus = subs.length > 0;
-            const isHovered = hoveredCategory === category;
-            const isMobileOpen = mobileOpenCategory === category;
-            const isOpen = hasSubmenus && (isHovered || isMobileOpen);
-
-            return (
-              <div
-                key={category}
-                className="relative inline-flex"
-                onMouseEnter={() => hasSubmenus && handleMouseEnter(category)}
-                onMouseLeave={handleMouseLeave}
-              >
-                {/* Botão de Categoria */}
-                <button
-                  id={`filter-category-${category.toLowerCase().replace(/\s+/g, '-')}`}
-                  onClick={() => {
-                    onSelectCategory(category);
-                    if (selectedCategory.toLowerCase() !== category.toLowerCase()) {
-                      onSelectSubcategory('Todas');
-                    }
-                    if (hasSubmenus) {
-                      setMobileOpenCategory(isMobileOpen ? null : category);
-                    }
-                  }}
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] uppercase tracking-wider transition-all duration-150 border font-mono ${
-                    isSelected
-                      ? isDark
-                        ? 'bg-white text-black border-white shadow-2xs font-bold'
-                        : 'bg-zinc-900 text-white border-zinc-900 shadow-2xs font-bold'
-                      : isDark
-                      ? 'bg-white/5 text-white/70 border-white/10 hover:border-white/20 hover:text-white'
-                      : 'bg-white text-zinc-700 border-zinc-200 hover:border-zinc-300 hover:text-zinc-950 shadow-2xs'
-                  }`}
-                >
-                  <span className={isSelected ? (isDark ? 'text-black' : 'text-white') : (isDark ? 'text-white/60' : 'text-zinc-500')}>
-                    {getCategoryIcon(category)}
-                  </span>
-                  <span>{category}</span>
-                  
-                  {/* Badge de contagem / Subcategoria ativa */}
-                  <span
-                    className={`text-[9px] px-1 py-0.2 rounded font-mono ${
-                      isSelected
-                        ? isDark
-                          ? 'bg-black/15 text-black font-bold'
-                          : 'bg-white/20 text-white font-bold'
-                        : isDark
-                        ? 'bg-white/10 text-white/60'
-                        : 'bg-zinc-100 text-zinc-600'
-                    }`}
-                  >
-                    {isSelected && selectedSubcategory !== 'Todas'
-                      ? `${selectedSubcategory} (${subcategoryCounts[selectedSubcategory] || count})`
-                      : count}
-                  </span>
-
-                  {hasSubmenus && (
-                    <ChevronDown
-                      className={`w-3 h-3 transition-transform duration-150 ${
-                        isOpen ? 'rotate-180' : 'opacity-40'
-                      }`}
-                    />
-                  )}
-                </button>
-
-                {/* Submenu Suspenso Flutuante (SOBRE O SITE - Sem empurrar a tela para baixo) */}
-                {isOpen && (
-                  <div
-                    onMouseEnter={() => handleMouseEnter(category)}
-                    onMouseLeave={handleMouseLeave}
-                    className={`absolute left-0 top-full mt-1 z-50 min-w-[220px] p-1.5 rounded-lg border shadow-xl backdrop-blur-md animate-in fade-in-50 zoom-in-95 ${
-                      isDark
-                        ? 'bg-[#121212]/98 border-white/15 text-white shadow-black/80'
-                        : 'bg-white/98 border-zinc-200 text-zinc-900 shadow-zinc-300/60'
-                    }`}
-                  >
-                    <div className="text-[9px] font-mono uppercase tracking-widest px-2 py-1 opacity-50 border-b mb-1 border-current/10 flex items-center justify-between">
-                      <span>{category} › Submenus</span>
-                      <span>{subs.length} opções</span>
-                    </div>
-
-                    <div className="space-y-0.5">
-                      {/* Opção Todas */}
-                      <button
-                        onClick={() => {
-                          onSelectCategory(category);
-                          onSelectSubcategory('Todas');
-                          setHoveredCategory(null);
-                          setMobileOpenCategory(null);
-                        }}
-                        className={`w-full text-left flex items-center justify-between px-2.5 py-1.5 rounded-md text-[11px] font-mono transition-colors ${
-                          isSelected && selectedSubcategory === 'Todas'
-                            ? isDark
-                              ? 'bg-white text-black font-bold'
-                              : 'bg-zinc-900 text-white font-bold'
-                            : isDark
-                            ? 'hover:bg-white/10 text-white/80 hover:text-white'
-                            : 'hover:bg-zinc-100 text-zinc-700 hover:text-zinc-950'
-                        }`}
-                      >
-                        <div className="flex items-center gap-1.5">
-                          <span className="text-[10px]">●</span>
-                          <span>Todas as Gameplays / Vídeos</span>
-                        </div>
-                        <span className="text-[9px] font-mono opacity-70">
-                          ({count})
-                        </span>
-                      </button>
-
-                      {/* Lista Vertical de Submenus (Ex: Free Fire, Roblox, Minecraft) */}
-                      {subs.map((s) => {
-                        const isSubActive =
-                          isSelected &&
-                          selectedSubcategory.toLowerCase() === s.name.toLowerCase();
-
-                        return (
-                          <button
-                            key={s.name}
-                            onClick={() => {
-                              onSelectCategory(category);
-                              onSelectSubcategory(s.name);
-                              setHoveredCategory(null);
-                              setMobileOpenCategory(null);
-                            }}
-                            className={`w-full text-left flex items-center justify-between pl-3.5 pr-2.5 py-1.5 rounded-md text-[11px] font-mono transition-colors ${
-                              isSubActive
-                                ? isDark
-                                  ? 'bg-white text-black font-bold'
-                                  : 'bg-zinc-900 text-white font-bold'
-                                : isDark
-                                ? 'hover:bg-white/10 text-white/80 hover:text-white'
-                                : 'hover:bg-zinc-100 text-zinc-700 hover:text-zinc-950'
-                            }`}
-                          >
-                            <div className="flex items-center gap-2">
-                              <CornerDownRight className="w-3 h-3 opacity-60 text-current shrink-0" />
-                              <span className="truncate">{s.name}</span>
-                            </div>
-
-                            <div className="flex items-center gap-1.5 shrink-0 ml-2">
-                              {isSubActive && <Check className="w-3 h-3" />}
-                              <span className="text-[9px] font-mono opacity-70">
-                                ({s.count})
-                              </span>
-                            </div>
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      </div>
     </section>
   );
 };
-

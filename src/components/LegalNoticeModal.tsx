@@ -43,7 +43,7 @@ export const LegalNoticeModal: React.FC<LegalNoticeModalProps> = ({
       {/* Modal Card */}
       <div
         id="legal-notice-modal"
-        className={`relative w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-lg border shadow-2xl z-10 transition-colors ${
+        className={`relative w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-3xl border shadow-2xl z-10 transition-colors ${
           isDark
             ? 'bg-[#0c0c0c] border-white/15 text-white'
             : 'bg-white border-zinc-200 text-zinc-900'
@@ -58,12 +58,12 @@ export const LegalNoticeModal: React.FC<LegalNoticeModalProps> = ({
           }`}
         >
           <div className="flex items-center gap-2.5">
-            <div className="p-1.5 rounded-md bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
+            <div className="p-2 rounded-xl bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
               <ShieldCheck className="w-4 h-4" />
             </div>
             <div>
               <h3
-                className={`text-sm font-bold uppercase tracking-wider font-['Outfit',sans-serif] ${
+                className={`text-sm font-bold uppercase tracking-wider font-display ${
                   isDark ? 'text-white' : 'text-zinc-900'
                 }`}
               >
@@ -80,10 +80,10 @@ export const LegalNoticeModal: React.FC<LegalNoticeModalProps> = ({
           </div>
           <button
             onClick={onClose}
-            className={`p-1.5 rounded-md transition-colors ${
+            className={`p-2 rounded-full transition-all ${
               isDark
-                ? 'bg-white/5 text-white/60 hover:text-white'
-                : 'bg-zinc-100 text-zinc-600 hover:text-zinc-900'
+                ? 'bg-white/5 text-white/60 hover:text-white hover:bg-white/10'
+                : 'bg-zinc-100 text-zinc-600 hover:text-zinc-900 hover:bg-zinc-200'
             }`}
             aria-label="Fechar"
           >
@@ -95,7 +95,7 @@ export const LegalNoticeModal: React.FC<LegalNoticeModalProps> = ({
         <div className="p-6 space-y-5 text-xs">
           {/* Destaque Principal */}
           <div
-            className={`p-4 rounded-lg border flex items-start gap-3.5 transition-colors ${
+            className={`p-4 rounded-2xl border flex items-start gap-3.5 transition-colors ${
               isDark
                 ? 'bg-emerald-950/20 border-emerald-800/40 text-emerald-200'
                 : 'bg-emerald-50 border-emerald-200 text-emerald-950'
@@ -143,7 +143,7 @@ export const LegalNoticeModal: React.FC<LegalNoticeModalProps> = ({
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {/* Comprovação 1 */}
               <div
-                className={`p-3 rounded-lg border space-y-1.5 ${
+                className={`p-3.5 rounded-2xl border space-y-1.5 ${
                   isDark
                     ? 'bg-white/[0.02] border-white/10'
                     : 'bg-zinc-50 border-zinc-200'
@@ -166,7 +166,7 @@ export const LegalNoticeModal: React.FC<LegalNoticeModalProps> = ({
 
               {/* Comprovação 2 */}
               <div
-                className={`p-3 rounded-lg border space-y-1.5 ${
+                className={`p-3.5 rounded-2xl border space-y-1.5 ${
                   isDark
                     ? 'bg-white/[0.02] border-white/10'
                     : 'bg-zinc-50 border-zinc-200'
@@ -189,7 +189,7 @@ export const LegalNoticeModal: React.FC<LegalNoticeModalProps> = ({
 
               {/* Comprovação 3 */}
               <div
-                className={`p-3 rounded-lg border space-y-1.5 ${
+                className={`p-3.5 rounded-2xl border space-y-1.5 ${
                   isDark
                     ? 'bg-white/[0.02] border-white/10'
                     : 'bg-zinc-50 border-zinc-200'
@@ -212,7 +212,7 @@ export const LegalNoticeModal: React.FC<LegalNoticeModalProps> = ({
 
               {/* Comprovação 4 */}
               <div
-                className={`p-3 rounded-lg border space-y-1.5 ${
+                className={`p-3.5 rounded-2xl border space-y-1.5 ${
                   isDark
                     ? 'bg-white/[0.02] border-white/10'
                     : 'bg-zinc-50 border-zinc-200'
@@ -237,7 +237,7 @@ export const LegalNoticeModal: React.FC<LegalNoticeModalProps> = ({
 
           {/* Caixa de Segurança */}
           <div
-            className={`p-3 rounded-lg border flex items-center gap-2.5 ${
+            className={`p-3.5 rounded-2xl border flex items-center gap-2.5 ${
               isDark
                 ? 'bg-white/5 border-white/10 text-white/70'
                 : 'bg-zinc-100 border-zinc-200 text-zinc-700'
@@ -252,7 +252,7 @@ export const LegalNoticeModal: React.FC<LegalNoticeModalProps> = ({
 
         {/* Rodapé do Modal com Ações */}
         <div
-          className={`p-4 border-t flex flex-col sm:flex-row items-center justify-between gap-3 ${
+          className={`p-5 border-t flex flex-col sm:flex-row items-center justify-between gap-3 ${
             isDark ? 'border-white/10 bg-[#080808]' : 'border-zinc-200 bg-zinc-50'
           }`}
         >
@@ -268,7 +268,7 @@ export const LegalNoticeModal: React.FC<LegalNoticeModalProps> = ({
               )}`}
               target="_blank"
               rel="noopener noreferrer"
-              className={`flex-1 sm:flex-initial px-3.5 py-2 text-xs uppercase tracking-widest font-mono font-bold rounded-md flex items-center justify-center gap-1.5 transition-all shadow-xs ${
+              className={`flex-1 sm:flex-initial px-5 py-2.5 text-xs uppercase tracking-widest font-mono font-bold rounded-full flex items-center justify-center gap-1.5 transition-all shadow-xs ${
                 isDark
                   ? 'bg-white text-black hover:bg-white/90'
                   : 'bg-zinc-900 text-white hover:bg-black'
@@ -280,10 +280,10 @@ export const LegalNoticeModal: React.FC<LegalNoticeModalProps> = ({
 
             <button
               onClick={onClose}
-              className={`px-4 py-2 border text-xs uppercase tracking-widest font-mono font-semibold rounded-md transition-colors ${
+              className={`px-5 py-2.5 border text-xs uppercase tracking-widest font-mono font-semibold rounded-full transition-all ${
                 isDark
                   ? 'border-white/20 text-white hover:bg-white/10'
-                  : 'border-zinc-300 text-zinc-700 hover:bg-zinc-200'
+                  : 'border-zinc-300 text-zinc-700 hover:bg-zinc-200 shadow-2xs'
               }`}
             >
               Fechar

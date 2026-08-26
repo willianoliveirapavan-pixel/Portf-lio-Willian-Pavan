@@ -154,7 +154,7 @@ export const VideoModal: React.FC<VideoModalProps> = ({
     >
       {/* Container do Modal */}
       <div
-        className={`relative w-full max-h-[92vh] border rounded-xl shadow-2xl overflow-hidden flex flex-col transition-all duration-300 ${
+        className={`relative w-full max-h-[92vh] border rounded-3xl shadow-2xl overflow-hidden flex flex-col transition-all duration-300 ${
           isVertical ? 'max-w-xl' : 'max-w-4xl'
         } ${
           isDark
@@ -165,7 +165,7 @@ export const VideoModal: React.FC<VideoModalProps> = ({
       >
         {/* Header do Modal */}
         <div
-          className={`flex items-center justify-between px-5 py-4 border-b ${
+          className={`flex items-center justify-between px-6 py-4 border-b ${
             isDark
               ? 'bg-[#050505] border-white/10'
               : 'bg-zinc-50 border-zinc-200'
@@ -173,7 +173,7 @@ export const VideoModal: React.FC<VideoModalProps> = ({
         >
           <div className="flex items-center gap-2.5 overflow-hidden pr-2 flex-wrap">
             <span
-              className={`px-2.5 py-1 rounded text-[10px] font-mono font-semibold uppercase tracking-widest border ${
+              className={`px-3 py-1 rounded-full text-[10px] font-mono font-semibold uppercase tracking-widest border ${
                 isDark
                   ? 'bg-white/10 text-white border-white/20'
                   : 'bg-zinc-200 text-zinc-900 border-zinc-300'
@@ -193,7 +193,7 @@ export const VideoModal: React.FC<VideoModalProps> = ({
                 <>
                   <span className={isDark ? 'text-white/30' : 'text-zinc-400'}>›</span>
                   <span
-                    className={`font-semibold px-2 py-0.5 rounded text-[10px] border ${
+                    className={`font-semibold px-2.5 py-0.5 rounded-full text-[10px] border ${
                       isDark
                         ? 'text-emerald-400 bg-emerald-950/40 border-emerald-500/30'
                         : 'text-emerald-700 bg-emerald-50 border-emerald-300'
@@ -210,9 +210,9 @@ export const VideoModal: React.FC<VideoModalProps> = ({
             <button
               id="modal-copy-link"
               onClick={handleCopyLink}
-              className={`p-2 rounded-md border transition-colors ${
+              className={`p-2 rounded-full border transition-all ${
                 isDark
-                  ? 'bg-white/5 hover:bg-white/10 text-white/60 hover:text-white border-white/10'
+                  ? 'bg-white/5 hover:bg-white/10 text-white/70 hover:text-white border-white/10'
                   : 'bg-zinc-100 hover:bg-zinc-200 text-zinc-600 hover:text-zinc-900 border-zinc-200'
               }`}
               title="Copiar link do vídeo"
@@ -226,9 +226,9 @@ export const VideoModal: React.FC<VideoModalProps> = ({
             <button
               id="modal-close-btn"
               onClick={onClose}
-              className={`p-2 rounded-md border transition-colors ${
+              className={`p-2 rounded-full border transition-all ${
                 isDark
-                  ? 'bg-white/5 hover:bg-white/10 text-white/60 hover:text-white border-white/10'
+                  ? 'bg-white/5 hover:bg-white/10 text-white/70 hover:text-white border-white/10'
                   : 'bg-zinc-100 hover:bg-zinc-200 text-zinc-600 hover:text-zinc-900 border-zinc-200'
               }`}
               aria-label="Fechar modal"
@@ -242,15 +242,17 @@ export const VideoModal: React.FC<VideoModalProps> = ({
         <div className="overflow-y-auto flex-1 p-4 sm:p-6 space-y-6">
           
           {/* Seletor de Abas acima do player (Resultado vs Projeto) */}
-          <div className={`flex border-b pb-px gap-2 sm:gap-4 ${isDark ? 'border-white/10' : 'border-zinc-200'}`}>
+          <div className={`inline-flex rounded-full border p-1 gap-1 ${isDark ? 'border-white/10 bg-white/5' : 'border-zinc-200 bg-zinc-100'}`}>
             <button
               onClick={() => setActiveTab('result')}
-              className={`flex items-center gap-2 px-3 py-2 text-xs font-mono uppercase tracking-wider transition-all border-b-2 relative -bottom-[2px] ${
+              className={`flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-mono uppercase tracking-wider transition-all ${
                 activeTab === 'result'
-                  ? 'border-emerald-500 text-emerald-400 font-bold'
+                  ? isDark
+                    ? 'bg-white text-black font-bold shadow-xs'
+                    : 'bg-white text-zinc-900 font-bold shadow-xs border border-zinc-200/60'
                   : isDark
-                  ? 'border-transparent text-white/50 hover:text-white'
-                  : 'border-transparent text-zinc-500 hover:text-zinc-900'
+                  ? 'text-white/60 hover:text-white'
+                  : 'text-zinc-600 hover:text-zinc-900'
               }`}
             >
               <Layers className="w-3.5 h-3.5" />
@@ -258,12 +260,14 @@ export const VideoModal: React.FC<VideoModalProps> = ({
             </button>
             <button
               onClick={() => setActiveTab('project')}
-              className={`flex items-center gap-2 px-3 py-2 text-xs font-mono uppercase tracking-wider transition-all border-b-2 relative -bottom-[2px] ${
+              className={`flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-mono uppercase tracking-wider transition-all ${
                 activeTab === 'project'
-                  ? 'border-emerald-500 text-emerald-400 font-bold'
+                  ? isDark
+                    ? 'bg-white text-black font-bold shadow-xs'
+                    : 'bg-white text-zinc-900 font-bold shadow-xs border border-zinc-200/60'
                   : isDark
-                  ? 'border-transparent text-white/50 hover:text-white'
-                  : 'border-transparent text-zinc-500 hover:text-zinc-900'
+                  ? 'text-white/60 hover:text-white'
+                  : 'text-zinc-500 hover:text-zinc-900'
               }`}
             >
               <ShieldCheck className="w-3.5 h-3.5" />
@@ -275,7 +279,7 @@ export const VideoModal: React.FC<VideoModalProps> = ({
           </div>
 
           {/* Player Customizado com Identidade Própria e Controles Nativos do Site */}
-          <div className="flex justify-center rounded-lg overflow-hidden border border-zinc-800/80">
+          <div className="flex justify-center rounded-2xl overflow-hidden border border-zinc-800/80">
             {activeTab === 'result' ? (
               <CustomVideoPlayer 
                 key={`result-player-${video.id}`}
@@ -304,7 +308,7 @@ export const VideoModal: React.FC<VideoModalProps> = ({
                   autoPlay={true} 
                   useDirectFramePoster={true}
                 />
-                <div className={`px-3 py-2 rounded border text-[10px] font-mono uppercase tracking-wider flex items-center gap-2 leading-relaxed ${
+                <div className={`px-3.5 py-2 rounded-xl border text-[10px] font-mono uppercase tracking-wider flex items-center gap-2 leading-relaxed ${
                   isDark 
                     ? 'bg-emerald-950/20 border-emerald-500/20 text-emerald-400' 
                     : 'bg-emerald-50 border-emerald-200 text-emerald-800'
@@ -315,7 +319,7 @@ export const VideoModal: React.FC<VideoModalProps> = ({
               </div>
             ) : (
               <div 
-                className={`flex flex-col items-center justify-center text-center p-8 border rounded-lg transition-colors w-full min-h-[300px] ${
+                className={`flex flex-col items-center justify-center text-center p-8 border rounded-2xl transition-colors w-full min-h-[300px] ${
                   isVertical ? 'aspect-[9/16] max-w-[280px] mx-auto' : 'aspect-video'
                 } ${
                   isDark
@@ -489,10 +493,10 @@ export const VideoModal: React.FC<VideoModalProps> = ({
                     href={video.videoUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className={`inline-flex items-center gap-1.5 px-3 sm:px-4 py-2 rounded-md text-xs font-mono uppercase tracking-wider font-semibold border transition-colors ${
+                    className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-mono uppercase tracking-wider font-semibold border transition-all ${
                       isDark
                         ? 'bg-white/5 hover:bg-white/10 text-white border-white/10'
-                        : 'bg-zinc-100 hover:bg-zinc-200 text-zinc-900 border-zinc-200'
+                        : 'bg-zinc-100 hover:bg-zinc-200 text-zinc-900 border-zinc-200 shadow-2xs'
                     }`}
                   >
                     <span>Ver o canal no Youtube</span>
@@ -505,10 +509,10 @@ export const VideoModal: React.FC<VideoModalProps> = ({
                     onClick={() => {
                       onEditVideo(video);
                     }}
-                    className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-md text-xs font-mono uppercase tracking-wider border transition-colors ${
+                    className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-mono uppercase tracking-wider border transition-all ${
                       isDark
                         ? 'bg-white/5 hover:bg-white/10 text-white border-white/10'
-                        : 'bg-zinc-100 hover:bg-zinc-200 text-zinc-900 border-zinc-200'
+                        : 'bg-zinc-100 hover:bg-zinc-200 text-zinc-900 border-zinc-200 shadow-2xs'
                     }`}
                   >
                     <Pencil className="w-3 h-3" />
@@ -527,7 +531,7 @@ export const VideoModal: React.FC<VideoModalProps> = ({
                         setConfirmDelete(true);
                       }
                     }}
-                    className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-md text-xs font-mono uppercase tracking-wider border transition-all ${
+                    className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-mono uppercase tracking-wider border transition-all ${
                       confirmDelete
                         ? 'bg-rose-600 text-white border-rose-500 font-bold animate-pulse shadow-md'
                         : isDark
@@ -548,10 +552,10 @@ export const VideoModal: React.FC<VideoModalProps> = ({
                     onClose();
                     onOpenContactModal(video);
                   }}
-                  className={`inline-flex items-center gap-2 px-4 py-2 rounded-md text-xs uppercase tracking-widest font-mono font-bold transition-all shadow-md ${
+                  className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs uppercase tracking-widest font-mono font-bold transition-all shadow-md ${
                     isDark
-                      ? 'bg-white text-black hover:bg-white/90'
-                      : 'bg-zinc-900 text-white hover:bg-black'
+                      ? 'bg-white text-black hover:bg-white/90 shadow-white/10'
+                      : 'bg-zinc-900 text-white hover:bg-black shadow-zinc-400/20'
                   }`}
                 >
                   <Sparkles

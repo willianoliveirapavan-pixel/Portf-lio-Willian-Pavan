@@ -1,134 +1,106 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
   <defs>
-    <!-- Background Gradient -->
-    <radialGradient id="bgGrad" cx="50%" cy="50%" r="50%">
-      <stop offset="0%" stop-color="#002b66" />
-      <stop offset="60%" stop-color="#030b1e" />
-      <stop offset="100%" stop-color="#01040a" />
+    <!-- Background Radial Gradient -->
+    <radialGradient id="favBg" cx="50%" cy="50%" r="55%">
+      <stop offset="0%" stop-color="#0b172e" />
+      <stop offset="65%" stop-color="#050a14" />
+      <stop offset="100%" stop-color="#020408" />
     </radialGradient>
 
-    <!-- Blue Crown & Glow Gradient -->
-    <linearGradient id="crownGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#38bdf8" />
-      <stop offset="30%" stop-color="#0080ff" />
-      <stop offset="70%" stop-color="#0052cc" />
-      <stop offset="100%" stop-color="#002673" />
+    <!-- Electric Cyan/Blue Gradients -->
+    <linearGradient id="favCyanGlow" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#00f5ff" />
+      <stop offset="35%" stop-color="#00a8ff" />
+      <stop offset="75%" stop-color="#0066ff" />
+      <stop offset="100%" stop-color="#002b80" />
     </linearGradient>
 
-    <linearGradient id="blueGlow" x1="0%" y1="0%" x2="100%" y2="0%">
-      <stop offset="0%" stop-color="#00e5ff" />
-      <stop offset="50%" stop-color="#0066ff" />
-      <stop offset="100%" stop-color="#0033aa" />
-    </linearGradient>
-
-    <!-- Silver Chrome Gradient -->
-    <linearGradient id="chromeSilver" x1="0%" y1="0%" x2="0%" y2="100%">
+    <linearGradient id="favSilverChrome" x1="0%" y1="0%" x2="100%" y2="100%">
       <stop offset="0%" stop-color="#ffffff" />
-      <stop offset="25%" stop-color="#e2e8f0" />
-      <stop offset="50%" stop-color="#94a3b8" />
-      <stop offset="55%" stop-color="#f8fafc" />
-      <stop offset="80%" stop-color="#cbd5e1" />
+      <stop offset="30%" stop-color="#e2e8f0" />
+      <stop offset="60%" stop-color="#94a3b8" />
+      <stop offset="85%" stop-color="#f8fafc" />
       <stop offset="100%" stop-color="#475569" />
     </linearGradient>
 
-    <!-- Neon Blue Text Gradient -->
-    <linearGradient id="neonBlue" x1="0%" y1="0%" x2="0%" y2="100%">
-      <stop offset="0%" stop-color="#7dd3fc" />
-      <stop offset="30%" stop-color="#38bdf8" />
-      <stop offset="55%" stop-color="#0284c7" />
-      <stop offset="75%" stop-color="#0369a1" />
-      <stop offset="100%" stop-color="#075985" />
+    <linearGradient id="favEmeraldAccent" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#10b981" />
+      <stop offset="100%" stop-color="#00f5ff" />
     </linearGradient>
 
-    <!-- Badge Metallic Frame -->
-    <linearGradient id="badgeBorder" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" stop-color="#94a3b8" />
-      <stop offset="20%" stop-color="#ffffff" />
-      <stop offset="50%" stop-color="#334155" />
+    <linearGradient id="favBorderGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38bdf8" />
+      <stop offset="25%" stop-color="#ffffff" />
+      <stop offset="50%" stop-color="#1e293b" />
       <stop offset="80%" stop-color="#0284c7" />
-      <stop offset="100%" stop-color="#00f0ff" />
+      <stop offset="100%" stop-color="#00f5ff" />
     </linearGradient>
 
-    <!-- Drop Shadows -->
-    <filter id="glowEffect" x="-20%" y="-20%" width="140%" height="140%">
-      <feGaussianBlur stdDeviation="6" result="blur" />
+    <!-- Glow & Shadow Filters -->
+    <filter id="favGlow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="8" result="blur" />
       <feComposite in="SourceGraphic" in2="blur" operator="over" />
     </filter>
-    <filter id="heavyShadow" x="-20%" y="-20%" width="140%" height="140%">
-      <feDropShadow dx="0" dy="8" stdDeviation="10" flood-color="#000000" flood-opacity="0.9" />
+
+    <filter id="favSoftShadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feDropShadow dx="0" dy="10" stdDeviation="12" flood-color="#000000" flood-opacity="0.85" />
     </filter>
   </defs>
 
-  <!-- Base Badge / Icon Container with Rounded Hexagon Shape -->
-  <rect width="512" height="512" rx="110" fill="url(#bgGrad)" stroke="url(#badgeBorder)" stroke-width="8" />
+  <!-- Base Shield / Rounded Squircle Frame -->
+  <rect x="16" y="16" width="480" height="480" rx="120" fill="url(#favBg)" stroke="url(#favBorderGrad)" stroke-width="8" />
 
-  <!-- Outer Filmstrip Accents -->
-  <path d="M 40 430 Q 256 500 472 430" fill="none" stroke="#0284c7" stroke-width="18" stroke-dasharray="14 10" opacity="0.8" />
-  <path d="M 40 410 Q 256 480 472 410" fill="none" stroke="#38bdf8" stroke-width="4" opacity="0.9" />
+  <!-- Inner Shutter / Filmstrip Ambient Halo -->
+  <circle cx="256" cy="256" r="195" stroke="#00f5ff" stroke-width="2" stroke-opacity="0.25" stroke-dasharray="8 6" />
+  <circle cx="256" cy="256" r="180" stroke="#38bdf8" stroke-width="1.5" stroke-opacity="0.15" />
 
-  <!-- Crown (Top Center) -->
-  <g filter="url(#glowEffect)" transform="translate(186, 32)">
-    <!-- Crown Base -->
-    <path d="M 10 100 L 25 35 L 55 65 L 70 10 L 85 65 L 115 35 L 130 100 Z" fill="url(#crownGrad)" stroke="#ffffff" stroke-width="3" />
-    <!-- Crown Jewels / Spheres -->
-    <circle cx="25" cy="30" r="9" fill="#00e5ff" stroke="#ffffff" stroke-width="2" />
-    <circle cx="70" cy="8" r="11" fill="#38bdf8" stroke="#ffffff" stroke-width="2.5" />
-    <circle cx="115" cy="30" r="9" fill="#00e5ff" stroke="#ffffff" stroke-width="2" />
-    <ellipse cx="70" cy="80" rx="14" ry="7" fill="#ffffff" opacity="0.6" />
-    <rect x="18" y="94" width="104" height="8" rx="4" fill="#38bdf8" />
+  <!-- Top Crown / Apex Crown of Excellence -->
+  <g filter="url(#favGlow)" transform="translate(196, 52)">
+    <path d="M 8 56 L 24 20 L 44 38 L 60 8 L 76 38 L 96 20 L 112 56 Z" fill="url(#favCyanGlow)" stroke="#ffffff" stroke-width="2.5" />
+    <circle cx="24" cy="18" r="5" fill="#00f5ff" />
+    <circle cx="60" cy="7" r="7" fill="#ffffff" />
+    <circle cx="96" cy="18" r="5" fill="#00f5ff" />
   </g>
 
-  <!-- Left Side: Clapperboard Mini -->
-  <g transform="translate(48, 120) rotate(-15)">
-    <rect x="0" y="0" width="80" height="60" rx="6" fill="#18181b" stroke="#38bdf8" stroke-width="3" />
-    <rect x="0" y="0" width="80" height="18" fill="#27272a" />
-    <!-- Clapper Stripes -->
-    <polygon points="10,0 22,0 12,18 0,18" fill="#ffffff" />
-    <polygon points="32,0 44,0 34,18 22,18" fill="#ffffff" />
-    <polygon points="54,0 66,0 56,18 44,18" fill="#ffffff" />
-    <polygon points="76,0 80,0 78,18 66,18" fill="#ffffff" />
-    <polygon points="35,28 35,48 52,38" fill="#38bdf8" />
+  <!-- Left / Right Video Editing Markers -->
+  <g opacity="0.65">
+    <!-- Left Clapperboard Slash Lines -->
+    <line x1="68" y1="180" x2="108" y2="150" stroke="#38bdf8" stroke-width="5" stroke-linecap="round" />
+    <line x1="68" y1="210" x2="108" y2="180" stroke="#00f5ff" stroke-width="5" stroke-linecap="round" />
+    <line x1="68" y1="240" x2="108" y2="210" stroke="#38bdf8" stroke-width="5" stroke-linecap="round" />
+
+    <!-- Right Timeline Audio Levels -->
+    <rect x="404" y="165" width="6" height="30" rx="3" fill="#00f5ff" />
+    <rect x="416" y="150" width="6" height="55" rx="3" fill="#38bdf8" />
+    <rect x="428" y="175" width="6" height="35" rx="3" fill="#10b981" />
+    <rect x="440" y="185" width="6" height="15" rx="3" fill="#00f5ff" />
   </g>
 
-  <!-- Right Side: Video Editing Screen Mini -->
-  <g transform="translate(380, 110) rotate(12)">
-    <rect x="0" y="0" width="85" height="62" rx="6" fill="#09090b" stroke="#38bdf8" stroke-width="3" />
-    <rect x="5" y="5" width="45" height="30" rx="3" fill="#1e293b" />
-    <polygon points="22,14 22,26 32,20" fill="#ffffff" />
-    <rect x="5" y="40" width="75" height="4" rx="2" fill="#0284c7" />
-    <rect x="5" y="48" width="55" height="4" rx="2" fill="#38bdf8" />
-    <rect x="54" y="5" width="26" height="30" rx="2" fill="#0f172a" />
+  <!-- Central Dynamic "W" & "P" Monogram + Play Cutter -->
+  <g filter="url(#favSoftShadow)">
+    <!-- Main "W" Left Wing -->
+    <path d="M 100 160 L 142 160 L 188 320 L 228 190 L 256 190 L 210 355 L 166 355 Z" fill="url(#favSilverChrome)" stroke="#020617" stroke-width="4" />
+
+    <!-- Main "W" Right Wing fused with Dynamic "P" -->
+    <path d="M 248 160 L 375 160 C 425 160 450 190 450 230 C 450 270 420 298 375 298 L 320 298 L 302 355 L 260 355 L 292 250 L 365 250 C 388 250 400 240 400 230 C 400 216 388 208 365 208 L 298 208 L 248 355 L 212 355 Z" fill="url(#favCyanGlow)" stroke="#ffffff" stroke-width="3" />
+
+    <!-- Central Glowing Play Triangle / Razor Blade Cutter -->
+    <g filter="url(#favGlow)">
+      <polygon points="230,225 230,285 285,255" fill="url(#favEmeraldAccent)" stroke="#ffffff" stroke-width="2.5" />
+    </g>
   </g>
 
-  <!-- Center Text: "EDITOR" Script Style -->
-  <g filter="url(#heavyShadow)">
-    <text x="256" y="270" font-family="'Outfit', 'Montserrat', 'Impact', sans-serif" font-weight="900" font-style="italic" font-size="118" fill="url(#chromeSilver)" stroke="#020617" stroke-width="12" paint-order="stroke fill" text-anchor="middle" letter-spacing="-2">
-      EDITOR
+  <!-- Bottom Metallic Badge Plaque: "WILLIAN PAVAN" -->
+  <g filter="url(#favSoftShadow)">
+    <path d="M 90 420 L 115 390 L 397 390 L 422 420 L 397 450 L 115 450 Z" fill="#060c1a" stroke="url(#favBorderGrad)" stroke-width="4" />
+    <text x="256" y="432" font-family="'Syne', 'Plus Jakarta Sans', sans-serif" font-weight="800" font-size="28" fill="#ffffff" letter-spacing="4" text-anchor="middle">
+      WILLIAN PAVAN
     </text>
   </g>
 
-  <!-- Glowing Blue Blade / Divider -->
-  <path d="M 80 295 Q 256 280 432 295" stroke="url(#blueGlow)" stroke-width="8" stroke-linecap="round" filter="url(#glowEffect)" />
-
-  <!-- Bottom Badge: "WILLIAN PAVAN" -->
-  <g filter="url(#heavyShadow)">
-    <!-- Badge Background Plaque -->
-    <path d="M 50 355 L 75 320 L 437 320 L 462 355 L 437 390 L 75 390 Z" fill="#0b1120" stroke="url(#badgeBorder)" stroke-width="6" />
-
-    <!-- "WILLIAN" Chrome Text -->
-    <text x="175" y="372" font-family="'Outfit', 'Arial Black', sans-serif" font-weight="900" font-size="52" fill="url(#chromeSilver)" stroke="#030712" stroke-width="6" paint-order="stroke fill" text-anchor="middle" letter-spacing="1">
-      WILLIAN
-    </text>
-
-    <!-- "PAVAN" Neon Blue 3D Text -->
-    <text x="345" y="372" font-family="'Outfit', 'Arial Black', sans-serif" font-weight="900" font-size="52" fill="url(#neonBlue)" stroke="#030712" stroke-width="6" paint-order="stroke fill" text-anchor="middle" letter-spacing="2">
-      PAVAN
-    </text>
-  </g>
-
-  <!-- Blue Specular Highlights on Badge -->
-  <circle cx="75" cy="320" r="4" fill="#00f0ff" filter="url(#glowEffect)" />
-  <circle cx="437" cy="320" r="4" fill="#00f0ff" filter="url(#glowEffect)" />
-  <circle cx="75" cy="390" r="4" fill="#00f0ff" filter="url(#glowEffect)" />
-  <circle cx="437" cy="390" r="4" fill="#00f0ff" filter="url(#glowEffect)" />
+  <!-- Corner Glowing Tech Nodes -->
+  <circle cx="115" cy="390" r="4" fill="#00f5ff" filter="url(#favGlow)" />
+  <circle cx="397" cy="390" r="4" fill="#00f5ff" filter="url(#favGlow)" />
+  <circle cx="115" cy="450" r="4" fill="#00f5ff" filter="url(#favGlow)" />
+  <circle cx="397" cy="450" r="4" fill="#00f5ff" filter="url(#favGlow)" />
 </svg>

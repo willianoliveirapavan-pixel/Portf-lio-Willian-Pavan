@@ -126,7 +126,7 @@ export const VideoCard: React.FC<VideoCardProps> = ({
         delay: Math.min(index * 0.04, 0.3),
         ease: [0.22, 1, 0.36, 1],
       }}
-      className={`group relative flex flex-col rounded-lg overflow-hidden border transition-colors duration-300 will-change-transform ${
+      className={`group relative flex flex-col rounded-2xl overflow-hidden border transition-all duration-300 will-change-transform ${
         disableSpans
           ? 'w-full'
           : isVertical
@@ -161,7 +161,7 @@ export const VideoCard: React.FC<VideoCardProps> = ({
         {/* Badges Superiores: Formato e Duração com Fade Suave */}
         <div className="absolute top-3 left-3 right-3 flex items-center justify-between pointer-events-none transition-all duration-300 group-hover:translate-y-[-2px]">
           <div className="flex items-center gap-1.5">
-            <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[10px] font-mono uppercase tracking-widest bg-black/80 text-white border border-white/20 backdrop-blur-md transition-colors duration-300 group-hover:border-white/40">
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono uppercase tracking-widest bg-black/80 text-white border border-white/20 backdrop-blur-md transition-colors duration-300 group-hover:border-white/40">
               {isVertical ? (
                 <>
                   <Smartphone className="w-3 h-3 text-white/80" />
@@ -176,7 +176,7 @@ export const VideoCard: React.FC<VideoCardProps> = ({
             </span>
 
             {video.isRecent && (
-              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-mono font-bold uppercase tracking-wider bg-amber-500 text-black border border-amber-400 shadow-[0_0_12px_rgba(245,158,11,0.6)] animate-pulse">
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-mono font-bold uppercase tracking-wider bg-amber-500 text-black border border-amber-400 shadow-[0_0_12px_rgba(245,158,11,0.6)] animate-pulse">
                 <Sparkles className="w-2.5 h-2.5 fill-amber-950 text-amber-950" />
                 <span>Último</span>
               </span>
@@ -184,7 +184,7 @@ export const VideoCard: React.FC<VideoCardProps> = ({
           </div>
 
           {video.duration && (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono font-medium bg-black/80 text-white/90 backdrop-blur-xs border border-white/20">
+            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-medium bg-black/80 text-white/90 backdrop-blur-xs border border-white/20">
               <Clock className="w-2.5 h-2.5 text-white/60" />
               <span>{video.duration}</span>
             </span>
@@ -200,7 +200,7 @@ export const VideoCard: React.FC<VideoCardProps> = ({
 
         {/* Categoria e Subcategoria sobreposta no canto inferior da thumb */}
         <div className="absolute bottom-2.5 left-3 right-3 flex items-center gap-1.5 pointer-events-none overflow-hidden">
-          <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-mono uppercase tracking-wider backdrop-blur-xs truncate border ${
+          <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-mono uppercase tracking-wider backdrop-blur-xs truncate border ${
             video.isRecommendation
               ? 'bg-emerald-950/90 text-emerald-300 border-emerald-500/30'
               : 'bg-black/85 text-white/90 border-white/10'
@@ -254,7 +254,7 @@ export const VideoCard: React.FC<VideoCardProps> = ({
               {video.tools.slice(0, 3).map((tool) => (
                 <span
                   key={tool}
-                  className={`px-2 py-0.5 rounded text-[10px] font-mono uppercase tracking-wider border ${
+                  className={`px-2.5 py-0.5 rounded-full text-[10px] font-mono uppercase tracking-wider border ${
                     isDark
                       ? 'bg-white/5 text-white/70 border-white/10'
                       : 'bg-zinc-100 text-zinc-700 border-zinc-200'
@@ -265,7 +265,7 @@ export const VideoCard: React.FC<VideoCardProps> = ({
               ))}
               {video.tools.length > 3 && (
                 <span
-                  className={`px-1.5 py-0.5 rounded text-[9px] font-mono ${
+                  className={`px-2 py-0.5 rounded-full text-[9px] font-mono ${
                     isDark ? 'text-white/40' : 'text-zinc-400'
                   }`}
                 >
@@ -305,9 +305,9 @@ export const VideoCard: React.FC<VideoCardProps> = ({
                   e.stopPropagation();
                   onEditVideo(video);
                 }}
-                className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-mono uppercase tracking-wider transition-colors border ${
+                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-mono uppercase tracking-wider transition-all border ${
                   isDark
-                    ? 'text-white/60 hover:text-white border-white/10 hover:border-white/30 bg-white/5'
+                    ? 'text-white/70 hover:text-white border-white/10 hover:border-white/30 bg-white/5'
                     : 'text-zinc-600 hover:text-zinc-950 border-zinc-200 hover:border-zinc-400 bg-zinc-50'
                 }`}
                 title="Editar este vídeo"
@@ -328,7 +328,7 @@ export const VideoCard: React.FC<VideoCardProps> = ({
                     setConfirmDelete(true);
                   }
                 }}
-                className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-mono uppercase tracking-wider transition-colors border ${
+                className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[10px] font-mono uppercase tracking-wider transition-all border ${
                   confirmDelete
                     ? 'bg-rose-600 text-white border-rose-500 font-bold animate-pulse'
                     : isDark
@@ -344,10 +344,10 @@ export const VideoCard: React.FC<VideoCardProps> = ({
 
             <button
               onClick={() => onSelectVideo(video)}
-              className={`inline-flex items-center gap-1 text-[10px] font-mono uppercase tracking-widest transition-colors ${
+              className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-[10px] font-mono uppercase tracking-widest transition-all ${
                 isDark
-                  ? 'text-white/60 hover:text-white'
-                  : 'text-zinc-600 hover:text-zinc-950 font-semibold'
+                  ? 'text-white/70 hover:text-white hover:bg-white/5'
+                  : 'text-zinc-600 hover:text-zinc-950 hover:bg-zinc-100 font-semibold'
               }`}
             >
               <span>Ver</span>

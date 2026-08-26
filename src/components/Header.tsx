@@ -67,19 +67,19 @@ export const Header: React.FC<HeaderProps> = ({
             title={isAdmin ? "Modo Editor Ativo" : "Willian Pavan - Portfólio (Clique 2x para Acesso Restrito)"}
           >
             {/* Ícone 3D Oficial com a Coroa e Badge */}
-            <BrandLogo variant="icon" size="md" className="group-hover:scale-105 transition-transform" />
+            <BrandLogo variant="icon" size="md" className="group-hover:scale-105 transition-transform duration-300" />
 
             <div>
               <div className="flex items-center gap-2.5">
                 <span
-                  className={`font-black tracking-tight text-sm sm:text-base uppercase font-['Outfit',sans-serif] ${
+                  className={`font-display font-bold tracking-tight text-sm sm:text-base uppercase ${
                     isDark ? 'text-[#F5F5F5]' : 'text-zinc-900'
                   }`}
                 >
                   {profile.name}
                 </span>
                 <span
-                  className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] uppercase tracking-widest font-mono font-medium border ${
+                  className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] uppercase tracking-widest font-mono font-medium border ${
                     isDark
                       ? 'bg-white/5 text-white/70 border-white/10'
                       : 'bg-zinc-100 text-zinc-700 border-zinc-200'
@@ -92,7 +92,7 @@ export const Header: React.FC<HeaderProps> = ({
                 {onOpenLegalNotice && (
                   <button
                     onClick={onOpenLegalNotice}
-                    className={`hidden lg:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] uppercase tracking-widest font-mono font-medium border transition-colors ${
+                    className={`hidden lg:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] uppercase tracking-widest font-mono font-medium border transition-all ${
                       isDark
                         ? 'bg-emerald-950/40 text-emerald-300 border-emerald-800/40 hover:bg-emerald-900/50'
                         : 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
@@ -113,10 +113,10 @@ export const Header: React.FC<HeaderProps> = ({
             <button
               id="theme-toggle-desktop"
               onClick={onToggleTheme}
-              className={`p-2 rounded-md border text-xs font-mono uppercase tracking-wider transition-colors flex items-center gap-1.5 ${
+              className={`p-2 rounded-full border text-xs font-mono uppercase tracking-wider transition-all flex items-center justify-center ${
                 isDark
-                  ? 'bg-white/5 hover:bg-white/10 text-white/80 hover:text-white border-white/10'
-                  : 'bg-zinc-100 hover:bg-zinc-200 text-zinc-700 hover:text-zinc-900 border-zinc-200'
+                  ? 'bg-white/5 hover:bg-white/10 text-white/80 hover:text-white border-white/10 shadow-xs'
+                  : 'bg-zinc-100 hover:bg-zinc-200 text-zinc-700 hover:text-zinc-900 border-zinc-200 shadow-xs'
               }`}
               title={isDark ? 'Mudar para Modo Claro' : 'Mudar para Modo Escuro'}
               aria-label="Alternar tema"
@@ -134,10 +134,10 @@ export const Header: React.FC<HeaderProps> = ({
               href={whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className={`text-xs uppercase tracking-widest font-semibold px-3 py-1.5 transition-colors flex items-center gap-1.5 ${
+              className={`text-xs uppercase tracking-widest font-semibold px-3 py-1.5 rounded-full transition-all flex items-center gap-1.5 ${
                 isDark
-                  ? 'text-white/70 hover:text-white'
-                  : 'text-zinc-700 hover:text-zinc-950'
+                  ? 'text-white/80 hover:text-white hover:bg-white/10'
+                  : 'text-zinc-700 hover:text-zinc-950 hover:bg-zinc-100'
               }`}
               title="Falar via WhatsApp"
             >
@@ -145,30 +145,13 @@ export const Header: React.FC<HeaderProps> = ({
               <span>WhatsApp</span>
             </a>
 
-            {/* E-mail Direto */}
-            <a
-              id="header-btn-email"
-              href={`mailto:${profile.email}?subject=${encodeURIComponent(
-                'Proposta de Edição de Vídeo'
-              )}`}
-              className={`px-3.5 py-1.5 border text-xs uppercase tracking-widest font-semibold rounded-md flex items-center gap-1.5 transition-all ${
-                isDark
-                  ? 'border-white/20 text-white hover:bg-white hover:text-black'
-                  : 'border-zinc-300 text-zinc-800 hover:bg-zinc-900 hover:text-white'
-              }`}
-              title="Enviar E-mail"
-            >
-              <Mail className="w-3.5 h-3.5" />
-              <span>E-mail</span>
-            </a>
-
             {/* Botão para solicitar Orçamento */}
             <button
               id="header-btn-quote"
               onClick={() => onOpenContactModal()}
-              className={`px-3.5 py-1.5 text-xs uppercase tracking-widest font-bold rounded-md flex items-center gap-1.5 shadow-xs transition-all ${
+              className={`px-3.5 py-1.5 text-xs uppercase tracking-widest font-bold rounded-full flex items-center gap-1.5 shadow-2xs transition-all hover:scale-102 ${
                 isDark
-                  ? 'bg-white text-black hover:bg-white/90'
+                  ? 'bg-white text-black hover:bg-zinc-100'
                   : 'bg-zinc-900 text-white hover:bg-black'
               }`}
             >
@@ -186,7 +169,7 @@ export const Header: React.FC<HeaderProps> = ({
                 <button
                   id="header-btn-add-video"
                   onClick={onOpenAddModal}
-                  className={`px-3 py-1.5 rounded-md border text-xs font-mono font-bold uppercase tracking-wider transition-all flex items-center gap-1.5 ${
+                  className={`px-3.5 py-2 rounded-full border text-xs font-mono font-bold uppercase tracking-wider transition-all flex items-center gap-1.5 ${
                     isDark
                       ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40 hover:bg-emerald-500/30'
                       : 'bg-emerald-50 text-emerald-800 border-emerald-300 hover:bg-emerald-100'
@@ -199,7 +182,7 @@ export const Header: React.FC<HeaderProps> = ({
 
                 <button
                   onClick={onOpenAdminModal}
-                  className={`p-2 rounded-md border text-xs transition-colors flex items-center gap-1 ${
+                  className={`p-2 rounded-full border text-xs transition-colors flex items-center gap-1 ${
                     isDark
                       ? 'bg-emerald-950/40 border-emerald-800/40 text-emerald-400 hover:bg-emerald-900/40'
                       : 'bg-emerald-50 border-emerald-200 text-emerald-800 hover:bg-emerald-100'
@@ -218,7 +201,7 @@ export const Header: React.FC<HeaderProps> = ({
             <button
               id="theme-toggle-mobile-header"
               onClick={onToggleTheme}
-              className={`p-2 rounded-md border transition-colors ${
+              className={`p-2 rounded-full border transition-colors ${
                 isDark
                   ? 'bg-white/5 border-white/10 text-amber-300'
                   : 'bg-zinc-100 border-zinc-200 text-zinc-700'
@@ -231,7 +214,7 @@ export const Header: React.FC<HeaderProps> = ({
             <button
               id="mobile-menu-trigger"
               onClick={() => setMobileMenuOpen(true)}
-              className={`p-2 rounded-md border transition-colors ${
+              className={`p-2 rounded-full border transition-colors ${
                 isDark
                   ? 'bg-white/5 border-white/10 text-white hover:bg-white/10'
                   : 'bg-zinc-100 border-zinc-200 text-zinc-800 hover:bg-zinc-200'
@@ -274,7 +257,7 @@ export const Header: React.FC<HeaderProps> = ({
                 <div className="flex items-center gap-2.5">
                   <BrandLogo variant="icon" size="sm" />
                   <span
-                    className={`font-black text-sm uppercase tracking-wider font-['Outfit',sans-serif] ${
+                    className={`font-display font-bold text-sm uppercase tracking-wider ${
                       isDark ? 'text-white' : 'text-zinc-900'
                     }`}
                   >
@@ -284,7 +267,7 @@ export const Header: React.FC<HeaderProps> = ({
                 <button
                   id="mobile-menu-close"
                   onClick={() => setMobileMenuOpen(false)}
-                  className={`p-1.5 rounded transition-colors ${
+                  className={`p-2 rounded-full transition-colors ${
                     isDark
                       ? 'bg-white/5 text-white/60 hover:text-white'
                       : 'bg-zinc-100 text-zinc-600 hover:text-zinc-900'
@@ -297,7 +280,7 @@ export const Header: React.FC<HeaderProps> = ({
 
               {/* Status do Editor */}
               <div
-                className={`mb-5 p-3 rounded-lg border ${
+                className={`mb-5 p-3.5 rounded-2xl border ${
                   isDark
                     ? 'bg-white/5 border-white/10'
                     : 'bg-zinc-50 border-zinc-200'
@@ -326,7 +309,7 @@ export const Header: React.FC<HeaderProps> = ({
               <div className="mb-5">
                 <button
                   onClick={onToggleTheme}
-                  className={`flex items-center justify-between w-full px-3.5 py-2.5 rounded-md text-xs uppercase tracking-wider font-semibold border transition-colors ${
+                  className={`flex items-center justify-between w-full px-4 py-2.5 rounded-full text-xs uppercase tracking-wider font-semibold border transition-all ${
                     isDark
                       ? 'bg-white/5 text-white border-white/10 hover:bg-white/10'
                       : 'bg-zinc-100 text-zinc-900 border-zinc-200 hover:bg-zinc-200'
@@ -341,7 +324,7 @@ export const Header: React.FC<HeaderProps> = ({
                     <span>{isDark ? 'Modo Claro' : 'Modo Escuro'}</span>
                   </div>
                   <span
-                    className={`text-[10px] font-mono uppercase px-2 py-0.5 rounded ${
+                    className={`text-[10px] font-mono uppercase px-2.5 py-0.5 rounded-full ${
                       isDark ? 'bg-white/10 text-white/70' : 'bg-white text-zinc-700 border border-zinc-200'
                     }`}
                   >
@@ -364,7 +347,7 @@ export const Header: React.FC<HeaderProps> = ({
                   href={whatsappUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className={`flex items-center justify-between w-full px-3.5 py-2.5 rounded-md text-xs uppercase tracking-wider font-semibold border transition-colors ${
+                  className={`flex items-center justify-between w-full px-4 py-2.5 rounded-full text-xs uppercase tracking-wider font-semibold border transition-all ${
                     isDark
                       ? 'bg-white/5 text-white/90 border-white/10 hover:bg-white/10'
                       : 'bg-zinc-50 text-zinc-900 border-zinc-200 hover:bg-zinc-100'
@@ -381,37 +364,14 @@ export const Header: React.FC<HeaderProps> = ({
                   />
                 </a>
 
-                <a
-                  href={`mailto:${profile.email}?subject=${encodeURIComponent(
-                    'Proposta de Edição de Vídeo'
-                  )}`}
-                  className={`flex items-center justify-between w-full px-3.5 py-2.5 rounded-md text-xs uppercase tracking-wider font-semibold border transition-colors ${
-                    isDark
-                      ? 'bg-white/5 text-white/90 border-white/10 hover:bg-white/10'
-                      : 'bg-zinc-50 text-zinc-900 border-zinc-200 hover:bg-zinc-100'
-                  }`}
-                >
-                  <div className="flex items-center gap-2">
-                    <Mail
-                      className={`w-4 h-4 ${isDark ? 'text-white' : 'text-zinc-800'}`}
-                    />
-                    <span>E-mail</span>
-                  </div>
-                  <ExternalLink
-                    className={`w-3.5 h-3.5 ${
-                      isDark ? 'text-white/40' : 'text-zinc-400'
-                    }`}
-                  />
-                </a>
-
                 <button
                   onClick={() => {
                     setMobileMenuOpen(false);
                     onOpenContactModal();
                   }}
-                  className={`flex items-center justify-center gap-2 w-full px-3.5 py-2.5 rounded-md text-xs uppercase tracking-widest font-bold transition-colors mt-2 ${
+                  className={`flex items-center justify-center gap-2 w-full px-4 py-2.5 rounded-full text-xs uppercase tracking-widest font-bold transition-all shadow-sm mt-2 ${
                     isDark
-                      ? 'bg-white text-black hover:bg-white/90'
+                      ? 'bg-white text-black hover:bg-zinc-100'
                       : 'bg-zinc-900 text-white hover:bg-black'
                   }`}
                 >
@@ -443,7 +403,7 @@ export const Header: React.FC<HeaderProps> = ({
                           setMobileMenuOpen(false);
                           onOpenAddModal();
                         }}
-                        className={`flex items-center gap-2 w-full px-3.5 py-2.5 rounded-md text-xs uppercase tracking-wider font-semibold border transition-colors ${
+                        className={`flex items-center gap-2 w-full px-4 py-2.5 rounded-full text-xs uppercase tracking-wider font-semibold border transition-all ${
                           isDark
                             ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30 hover:bg-emerald-500/20'
                             : 'bg-emerald-50 text-emerald-800 border-emerald-300 hover:bg-emerald-100'
@@ -459,10 +419,10 @@ export const Header: React.FC<HeaderProps> = ({
                             setMobileMenuOpen(false);
                             onOpenAdminModal();
                           }}
-                          className={`flex items-center gap-2 w-full px-3.5 py-2 rounded-md text-[11px] font-mono uppercase tracking-wider transition-colors ${
+                          className={`flex items-center gap-2 w-full px-4 py-2 rounded-full text-[11px] font-mono uppercase tracking-wider transition-colors ${
                             isDark
-                              ? 'text-rose-400 hover:text-rose-300'
-                              : 'text-rose-600 hover:text-rose-800'
+                              ? 'text-rose-400 hover:text-rose-300 hover:bg-rose-950/20'
+                              : 'text-rose-600 hover:text-rose-800 hover:bg-rose-50'
                           }`}
                         >
                           <Unlock className="w-3.5 h-3.5" />
