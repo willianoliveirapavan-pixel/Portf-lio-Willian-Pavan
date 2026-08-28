@@ -11,7 +11,8 @@ import {
   Sun,
   Moon,
   Lock,
-  Unlock
+  Unlock,
+  SlidersHorizontal
 } from 'lucide-react';
 import { EditorProfile, ThemeMode } from '../types';
 import { BrandLogo } from './BrandLogo';
@@ -27,6 +28,8 @@ interface HeaderProps {
   totalVideosCount: number;
   isAdmin?: boolean;
   onOpenAdminModal?: () => void;
+  onOpenMobileFilters?: () => void;
+  activeFilterCount?: number;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -40,6 +43,8 @@ export const Header: React.FC<HeaderProps> = ({
   totalVideosCount,
   isAdmin = false,
   onOpenAdminModal,
+  onOpenMobileFilters,
+  activeFilterCount = 0,
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const isDark = theme === 'dark';
@@ -195,8 +200,32 @@ export const Header: React.FC<HeaderProps> = ({
             )}
           </div>
 
-          {/* Botões Mobile (Tema + Menu Trigger) */}
-          <div className="flex items-center gap-2 md:hidden">
+          {/* Botões Mobile (Filtros + Tema + Menu Trigger) */}
+          <div className="flex items-center gap-1.5 md:hidden">
+            {/* Botão de Categorias/Filtros no Mobile */}
+            {onOpenMobileFilters && (
+              <button
+                id="mobile-filters-trigger"
+                onClick={onOpenMobileFilters}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-rounded font-semibold transition-colors ${
+                  activeFilterCount > 0
+                    ? isDark
+                      ? 'bg-emerald-500/20 border-emerald-500/40 text-emerald-300'
+                      : 'bg-emerald-50 border-emerald-300 text-emerald-900'
+                    : isDark
+                    ? 'bg-white/5 border-white/10 text-white hover:bg-white/10'
+                    : 'bg-zinc-100 border-zinc-200 text-zinc-800 hover:bg-zinc-200'
+                }`}
+                aria-label="Abrir filtros de categorias"
+              >
+                <SlidersHorizontal className="w-3.5 h-3.5" />
+                <span>Menu</span>
+                {activeFilterCount > 0 && (
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                )}
+              </button>
+            )}
+
             {/* Toggle tema mobile no header */}
             <button
               id="theme-toggle-mobile-header"

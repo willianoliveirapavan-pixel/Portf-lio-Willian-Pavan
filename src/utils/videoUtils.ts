@@ -288,3 +288,341 @@ export function parseVideoUrl(url: string, manualFormat?: VideoFormat, category?
     detectedFormat: manualFormat || 'horizontal',
   };
 }
+
+/**
+ * Formata segundos numéricos para string no formato MM:SS ou HH:MM:SS
+ */
+export function formatSecondsToDuration(seconds: number): string {
+  if (!seconds || isNaN(seconds) || seconds <= 0) return '';
+  const totalSeconds = Math.round(seconds);
+  const hours = Math.floor(totalSeconds / 3600);
+  const minutes = Math.floor((totalSeconds % 3600) / 60);
+  const secs = totalSeconds % 60;
+
+  if (hours > 0) {
+    return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+  }
+  return `${minutes.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+}
+
+// Injetor assíncrono e singleton da API do YouTube Iframe para ler a duração original sem UI
+let ytApiPromise: Promise<void> | null = null;
+
+export function loadYouTubeIframeApi(): Promise<void> {
+  if (typeof window === 'undefined') return Promise.resolve();
+  if ((window as any).YT && (window as any).YT.Player) {
+    return Promise.resolve();
+  }
+
+  if (ytApiPromise) return ytApiPromise;
+
+  ytApiPromise = new Promise((resolve) => {
+    const existingScript = document.querySelector('script[src*="youtube.com/iframe_api"]');
+
+    const prevOnReady = (window as any).onYouTubeIframeAPIReady;
+    (window as any).onYouTubeIframeAPIReady = () => {
+      if (typeof prevOnReady === 'function') {
+        try { prevOnReady(); } catch (e) {}
+      }
+      resolve();
+    };
+
+    if (!existingScript) {
+      const script = document.createElement('script');
+      script.src = 'https://www.youtube.com/iframe_api';
+      script.async = true;
+      document.head.appendChild(script);
+    }
+
+    const pollInterval = setInterval(() => {
+      if ((window as any).YT && (window as any).YT.Player) {
+        clearInterval(pollInterval);
+        resolve();
+      }
+    }, 120);
+
+    setTimeout(() => {
+      clearInterval(pollInterval);
+      resolve();
+    }, 8000);
+  });
+
+  return ytApiPromise;
+}
+
+/**
+ * Obtém a duração exata do vídeo original do YouTube usando o Player IFrame headless
+ */
+export function fetchYouTubeDuration(videoId: string): Promise<string | null> {
+  return new Promise(async (resolve) => {
+    if (!videoId) return resolve(null);
+
+    try {
+      await loadYouTubeIframeApi();
+
+      if (!(window as any).YT || !(window as any).YT.Player) {
+        return resolve(null);
+      }
+
+      const holder = document.createElement('div');
+      const holderId = `yt-dur-holder-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
+      holder.id = holderId;
+      holder.style.position = 'fixed';
+      holder.style.top = '-9999px';
+      holder.style.left = '-9999px';
+      holder.style.width = '1px';
+      holder.style.height = '1px';
+      holder.style.opacity = '0';
+      holder.style.pointerEvents = 'none';
+      document.body.appendChild(holder);
+
+      let player: any = null;
+      let resolved = false;
+      let intervalId: NodeJS.Timeout | null = null;
+
+      const cleanup = () => {
+        if (intervalId) {
+          clearInterval(intervalId);
+          intervalId = null;
+        }
+        if (timeoutId) {
+          clearTimeout(timeoutId);
+          timeoutId = null;
+        }
+        try {
+          if (player && typeof player.destroy === 'function') {
+            player.destroy();
+          }
+        } catch (e) {}
+        if (holder.parentNode) {
+          holder.parentNode.removeChild(holder);
+        }
+      };
+
+      let timeoutId: NodeJS.Timeout | null = setTimeout(() => {
+        if (!resolved) {
+          resolved = true;
+          cleanup();
+          resolve(null);
+        }
+      }, 6500);
+
+      const checkDuration = () => {
+        if (resolved || !player) return;
+        try {
+          const dur = typeof player.getDuration === 'function' ? player.getDuration() : 0;
+          if (dur && !isNaN(dur) && dur > 0) {
+            resolved = true;
+            const formatted = formatSecondsToDuration(dur);
+            cleanup();
+            resolve(formatted);
+          }
+        } catch (e) {}
+      };
+
+      player = new (window as any).YT.Player(holderId, {
+        videoId,
+        playerVars: {
+          autoplay: 0,
+          controls: 0,
+          mute: 1,
+          rel: 0,
+          playsinline: 1,
+          disablekb: 1,
+          origin: typeof window !== 'undefined' ? window.location.origin : '',
+        },
+        events: {
+          onReady: (event: any) => {
+            checkDuration();
+            if (!resolved) {
+              try {
+                event.target.mute();
+                event.target.playVideo();
+              } catch (e) {}
+
+              intervalId = setInterval(() => {
+                checkDuration();
+              }, 150);
+            }
+          },
+          onStateChange: (event: any) => {
+            checkDuration();
+            if (event.data === 1 && !resolved) {
+              try {
+                event.target.pauseVideo();
+              } catch (e) {}
+              checkDuration();
+            }
+          },
+          onError: () => {
+            if (!resolved) {
+              resolved = true;
+              cleanup();
+              resolve(null);
+            }
+          },
+        },
+      });
+    } catch (err) {
+      resolve(null);
+    }
+  });
+}
+
+/**
+ * Obtém a duração de vídeos do Vimeo via oEmbed
+ */
+export async function fetchVimeoDuration(url: string): Promise<string | null> {
+  try {
+    const res = await fetch(`https://vimeo.com/api/oembed.json?url=${encodeURIComponent(url)}`);
+    if (res.ok) {
+      const data = await res.json();
+      if (data.duration && typeof data.duration === 'number') {
+        return formatSecondsToDuration(data.duration);
+      }
+    }
+  } catch (e) {}
+  return null;
+}
+
+/**
+ * Obtém a duração de arquivos de vídeo HTML5 (MP4, MOV, WebM, Blob)
+ */
+export function fetchHtml5VideoDuration(videoUrl: string): Promise<string | null> {
+  return new Promise((resolve) => {
+    if (!videoUrl) return resolve(null);
+
+    const video = document.createElement('video');
+    video.preload = 'metadata';
+    video.crossOrigin = 'anonymous';
+    video.src = videoUrl;
+
+    let timeoutId: NodeJS.Timeout | null = setTimeout(() => {
+      cleanup();
+      resolve(null);
+    }, 6000);
+
+    const cleanup = () => {
+      if (timeoutId) {
+        clearTimeout(timeoutId);
+        timeoutId = null;
+      }
+      video.onloadedmetadata = null;
+      video.onerror = null;
+      video.src = '';
+    };
+
+    video.onloadedmetadata = () => {
+      if (video.duration && !isNaN(video.duration) && video.duration > 0) {
+        const formatted = formatSecondsToDuration(video.duration);
+        cleanup();
+        resolve(formatted);
+      } else {
+        cleanup();
+        resolve(null);
+      }
+    };
+
+    video.onerror = () => {
+      cleanup();
+      resolve(null);
+    };
+  });
+}
+
+/**
+ * Função mestre para extrair a duração exata do vídeo original
+ */
+export async function fetchExactVideoDuration(url: string): Promise<string | null> {
+  if (!url || !url.trim()) return null;
+  const cleanUrl = url.trim();
+
+  // 1. YouTube
+  const ytId = extractYouTubeId(cleanUrl);
+  if (ytId) {
+    const dur = await fetchYouTubeDuration(ytId);
+    if (dur) return dur;
+  }
+
+  // 2. Vimeo
+  if (cleanUrl.includes('vimeo.com')) {
+    const dur = await fetchVimeoDuration(cleanUrl);
+    if (dur) return dur;
+  }
+
+  // 3. HTML5 Video / MP4 / Blob
+  const isDirect = cleanUrl.startsWith('blob:') || 
+                   cleanUrl.startsWith('data:video') ||
+                   cleanUrl.includes('.mp4') || 
+                   cleanUrl.includes('.webm') || 
+                   cleanUrl.includes('.mov');
+  if (isDirect) {
+    const dur = await fetchHtml5VideoDuration(cleanUrl);
+    if (dur) return dur;
+  }
+
+  return null;
+}
+
+export interface VideoMetadataResult {
+  title?: string;
+  author?: string;
+  duration?: string;
+  thumbnailUrl?: string;
+  detectedFormat?: VideoFormat;
+}
+
+/**
+ * Busca completa de metadados automáticos (Título, Autor/Cliente, Duração Exata e Capa)
+ */
+export async function fetchFullVideoMetadata(url: string): Promise<VideoMetadataResult> {
+  const result: VideoMetadataResult = {};
+  if (!url || !url.trim()) return result;
+
+  const cleanUrl = url.trim();
+  const isYt = cleanUrl.includes('youtube.com') || cleanUrl.includes('youtu.be') || cleanUrl.includes('shorts');
+  const isVim = cleanUrl.includes('vimeo.com');
+  const isShorts = cleanUrl.includes('/shorts/');
+
+  if (isShorts) {
+    result.detectedFormat = 'vertical';
+  }
+
+  let targetUrl = cleanUrl;
+  if (!targetUrl.startsWith('http://') && !targetUrl.startsWith('https://') && !targetUrl.startsWith('blob:')) {
+    targetUrl = 'https://' + targetUrl;
+  }
+
+  // 1. oEmbed para dados de texto e capa
+  if (isYt || isVim) {
+    try {
+      const oembedUrl = isYt
+        ? `https://www.youtube.com/oembed?url=${encodeURIComponent(targetUrl)}&format=json`
+        : `https://vimeo.com/api/oembed.json?url=${encodeURIComponent(targetUrl)}`;
+
+      const res = await fetch(oembedUrl);
+      if (res.ok) {
+        const data = await res.json();
+        if (data.title) result.title = data.title;
+        if (data.author_name) result.author = data.author_name;
+        if (data.thumbnail_url) result.thumbnailUrl = data.thumbnail_url;
+        if (data.duration && typeof data.duration === 'number') {
+          result.duration = formatSecondsToDuration(data.duration);
+        }
+      }
+    } catch (e) {
+      console.warn('oEmbed fetch error:', e);
+    }
+  }
+
+  // 2. Duração exata do vídeo original caso não tenha vindo do oEmbed (como no YouTube)
+  if (!result.duration) {
+    const exactDur = await fetchExactVideoDuration(targetUrl);
+    if (exactDur) {
+      result.duration = exactDur;
+    }
+  }
+
+  return result;
+}
+

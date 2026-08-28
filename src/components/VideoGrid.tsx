@@ -256,7 +256,7 @@ export const VideoGrid: React.FC<VideoGridProps> = ({
               >
                 <div className="flex items-center gap-2.5">
                   <span
-                    className={`p-1.5 rounded border ${
+                    className={`p-1.5 rounded-xl border ${
                       isDark
                         ? 'bg-white/5 border-white/10'
                         : 'bg-zinc-100 border-zinc-200'
@@ -265,7 +265,7 @@ export const VideoGrid: React.FC<VideoGridProps> = ({
                     {getCategoryIcon(category)}
                   </span>
                   <h2
-                    className={`text-sm sm:text-base font-bold uppercase tracking-wider font-['Syne',sans-serif] ${
+                    className={`text-sm sm:text-base font-bold uppercase tracking-wider font-rounded ${
                       isDark ? 'text-white' : 'text-zinc-900'
                     }`}
                   >
@@ -279,18 +279,10 @@ export const VideoGrid: React.FC<VideoGridProps> = ({
                     ({categoryVideos.length})
                   </span>
                 </div>
-                <div
-                  className={`text-[10px] flex items-center gap-1.5 font-mono uppercase tracking-widest ${
-                    isDark ? 'text-white/40' : 'text-zinc-500'
-                  }`}
-                >
-                  <ArrowUpDown className="w-3 h-3" />
-                  <span>Data (dd-mm-aaaa)</span>
-                </div>
               </div>
 
               {/* Grid Inteligente Unificado com Fluxo Denso (12 colunas) */}
-              <div className="grid grid-cols-12 grid-flow-row-dense gap-5 sm:gap-6">
+              <div className="grid grid-cols-12 grid-flow-row-dense gap-3.5 sm:gap-4 lg:gap-5">
                 <AnimatePresence mode="popLayout">
                   {enrichedCategoryVideos.map((video, idx) => (
                     <VideoCard
@@ -315,20 +307,10 @@ export const VideoGrid: React.FC<VideoGridProps> = ({
   // Quando visualizando uma categoria específica ou busca
   const displayedVideos: VideoProject[] = videos.map(enrichVideoWithRecentFlag);
 
-  // Determinar IDs exibidos no grid acima para preencher a seção recomendada inferior sem repetição
-  const allShownIds = new Set<string>();
-  displayedVideos.forEach((v) => allShownIds.add(v.id));
-
-  // Obter outros vídeos do portfólio para a seção "Mais do meu Portfólio (Recomendados)" sem repetir os já exibidos
-  const otherVideos: VideoProject[] = allVideos
-    .filter((v) => !allShownIds.has(v.id))
-    .slice(0, 8)
-    .map(enrichVideoWithRecentFlag); // Mostrar até 8 vídeos sugeridos
-
   return (
-    <div id="video-portfolio-grid" className="space-y-10">
-      {/* Grid Inteligente Unificado com Fluxo Denso (12 colunas) */}
-      <div className="grid grid-cols-12 grid-flow-row-dense gap-5 sm:gap-6">
+    <div id="video-portfolio-grid" className="w-full">
+      {/* Grid Inteligente Compacto e Alinhado */}
+      <div className="grid grid-cols-12 grid-flow-row-dense gap-3.5 sm:gap-4 lg:gap-5">
         <AnimatePresence mode="popLayout">
           {displayedVideos.map((video, idx) => (
             <VideoCard
@@ -343,36 +325,6 @@ export const VideoGrid: React.FC<VideoGridProps> = ({
           ))}
         </AnimatePresence>
       </div>
-
-      {/* Seção Recomendada para preencher espaço vazio (evitar tela vazia) */}
-      {otherVideos.length > 0 && (
-        <div className={`pt-8 border-t ${isDark ? 'border-white/10' : 'border-zinc-200'} space-y-5 animate-in fade-in duration-500`}>
-          <div className="flex items-center gap-2.5">
-            <span className={`p-1.5 rounded border ${isDark ? 'bg-white/5 border-white/10' : 'bg-zinc-100 border-zinc-200'}`}>
-              <Sparkles className="w-4 h-4 text-emerald-400" />
-            </span>
-            <h3 className={`text-xs sm:text-sm font-bold uppercase tracking-wider font-['Syne',sans-serif] ${isDark ? 'text-white' : 'text-zinc-900'}`}>
-              Mais do meu Portfólio (Recomendados)
-            </h3>
-          </div>
-          <div className="grid gap-5 sm:gap-6 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
-            <AnimatePresence mode="popLayout">
-              {otherVideos.map((video, idx) => (
-                <VideoCard
-                  key={video.id}
-                  video={video}
-                  onSelectVideo={onSelectVideo}
-                  onEditVideo={onEditVideo}
-                  onDeleteVideo={onDeleteVideo}
-                  theme={theme}
-                  disableSpans={true}
-                  index={idx}
-                />
-              ))}
-            </AnimatePresence>
-          </div>
-        </div>
-      )}
     </div>
   );
 };

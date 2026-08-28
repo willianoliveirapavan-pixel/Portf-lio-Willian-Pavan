@@ -5,7 +5,7 @@ export const defaultEditorProfile: EditorProfile = {
   role: 'Senior Video Editor & Motion Designer',
   tagline: 'Editor experiente com mais de 10 anos de mercado em edição de vídeo, retenção de YouTube, sound design e animações para criadores e marcas.',
   whatsapp: '+55 49 9176-2780',
-  email: 'willianoliveirapavan@gmail.com',
+  email: 'contato@willianpavan.com.br',
   location: 'Balneário Camboriu - SC, Brasil • Remoto Global',
   availableForWork: true,
 };

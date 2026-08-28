@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { signInAnonymously } from 'firebase/auth';
 import { Header } from './components/Header';
+import { SidebarFilter } from './components/SidebarFilter';
 import { CategoryFilter } from './components/CategoryFilter';
 import { VideoGrid } from './components/VideoGrid';
 import { VideoModal } from './components/VideoModal';
@@ -35,9 +36,10 @@ import {
 } from './lib/firebase';
 import { 
   Sparkles, 
-  Sun,
-  Moon,
-  ArrowUp
+  Sun, 
+  Moon, 
+  ArrowUp,
+  X 
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 
@@ -203,6 +205,7 @@ export default function App() {
 
   const [isAdminModalOpen, setIsAdminModalOpen] = useState(false);
   const [showScrollTop, setShowScrollTop] = useState(false);
+  const [isMobileFiltersOpen, setIsMobileFiltersOpen] = useState(false);
 
   // Monitoramento de rolagem para o botão de voltar ao topo (primeira rolagem > 80px)
   useEffect(() => {
@@ -212,6 +215,11 @@ export default function App() {
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
+
+  // Rolagem suave e imediata para o topo da página ao alterar qualquer categoria ou subcategoria
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, [selectedCategory, selectedSubcategory]);
 
   const handleLoginAdminSuccess = () => {
     setIsAdmin(true);
@@ -562,53 +570,169 @@ export default function App() {
         totalVideosCount={videos.length}
         isAdmin={isAdmin}
         onOpenAdminModal={() => setIsAdminModalOpen(true)}
+        onOpenMobileFilters={() => setIsMobileFiltersOpen(true)}
+        activeFilterCount={
+          (selectedCategory !== 'Todos' ? 1 : 0) +
+          (selectedSubcategory !== 'Todas' ? 1 : 0) +
+          (searchQuery.trim() ? 1 : 0)
+        }
       />
 
-      {/* Conteúdo Principal */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 w-full flex-1 space-y-6">
-        {/* Filtros Interativos de Categoria, Subcategoria e Ordenação (No Topo) */}
-        <CategoryFilter
-          categories={categories}
-          selectedCategory={selectedCategory}
-          onSelectCategory={setSelectedCategory}
-          categoryCounts={categoryCounts}
-          subcategories={subcategories}
-          selectedSubcategory={selectedSubcategory}
-          onSelectSubcategory={setSelectedSubcategory}
-          subcategoryCounts={subcategoryCounts}
-          categorySubcategoriesMap={categorySubcategoriesMap}
-          searchQuery={searchQuery}
-          onSearchChange={setSearchQuery}
-          sortOrder={sortOrder}
-          onSortChange={setSortOrder}
-          formatFilter={formatFilter}
-          onFormatFilterChange={setFormatFilter}
-          totalVideosCount={videos.length}
-          filteredCount={filteredAndSortedVideos.length}
-          theme={theme}
-        />
+      {/* Conteúdo Principal com Barra Lateral (Desktop) e Grid de Vídeos Alinhado */}
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 w-full flex-1">
+        <div className="flex flex-col lg:flex-row gap-5 lg:gap-6 items-start">
+          {/* BARRA LATERAL (Desktop: Sticky + Rolável quando necessário, Mobile: Escondida) */}
+          <div className="hidden lg:block w-56 shrink-0 sticky top-20 max-h-[calc(100vh-5.5rem)] overflow-y-auto pr-1 overflow-x-hidden rounded-2xl transition-all">
+            <SidebarFilter
+              categories={categories}
+              selectedCategory={selectedCategory}
+              onSelectCategory={setSelectedCategory}
+              categoryCounts={categoryCounts}
+              subcategories={subcategories}
+              selectedSubcategory={selectedSubcategory}
+              onSelectSubcategory={setSelectedSubcategory}
+              subcategoryCounts={subcategoryCounts}
+              categorySubcategoriesMap={categorySubcategoriesMap}
+              searchQuery={searchQuery}
+              onSearchChange={setSearchQuery}
+              sortOrder={sortOrder}
+              onSortChange={setSortOrder}
+              formatFilter={formatFilter}
+              onFormatFilterChange={setFormatFilter}
+              totalVideosCount={videos.length}
+              filteredCount={filteredAndSortedVideos.length}
+              theme={theme}
+            />
+          </div>
 
-        {/* Grid de Vídeos Inteligente (Horizontal 16:9 e Vertical 9:16) */}
-        <VideoGrid
-          videos={filteredAndSortedVideos}
-          allVideos={videos}
-          selectedCategory={selectedCategory}
-          onSelectVideo={setSelectedVideo}
-          onEditVideo={isAdmin ? (video) => setEditingVideo(video) : undefined}
-          onDeleteVideo={isAdmin ? handleDeleteVideo : undefined}
-          sortOrder={sortOrder}
-          onOpenAddModal={() => {
-            if (isAdmin) {
-              setIsAddModalOpen(true);
-            } else {
-              setIsAdminModalOpen(true);
-            }
-          }}
-          isLoading={isInitialLoading}
-          theme={theme}
-          isAdmin={isAdmin}
-        />
+          {/* ÁREA PRINCIPAL DOS VÍDEOS */}
+          <div className="flex-1 w-full min-w-0 space-y-4">
+            {/* Barra rápida de status/filtro ativo em telas menores ou resumo */}
+            <div className="flex items-center justify-between lg:hidden pb-2 border-b border-current/10">
+              <button
+                type="button"
+                onClick={() => setIsMobileFiltersOpen(true)}
+                className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-rounded font-semibold border transition-all ${
+                  isDark
+                    ? 'bg-white/5 border-white/10 text-white hover:bg-white/10'
+                    : 'bg-white border-zinc-200 text-zinc-900 shadow-xs'
+                }`}
+              >
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                <span>Menu & Categorias: <strong>{selectedCategory}</strong></span>
+              </button>
+
+              <span
+                className={`text-[10px] font-mono ${
+                  isDark ? 'text-white/50' : 'text-zinc-500'
+                }`}
+              >
+                {filteredAndSortedVideos.length} vídeos
+              </span>
+            </div>
+
+            {/* Grid de Vídeos Inteligente e Compacto (Horizontal 16:9 e Vertical 9:16) */}
+            <VideoGrid
+              videos={filteredAndSortedVideos}
+              allVideos={videos}
+              selectedCategory={selectedCategory}
+              onSelectVideo={setSelectedVideo}
+              onEditVideo={isAdmin ? (video) => setEditingVideo(video) : undefined}
+              onDeleteVideo={isAdmin ? handleDeleteVideo : undefined}
+              sortOrder={sortOrder}
+              onOpenAddModal={() => {
+                if (isAdmin) {
+                  setIsAddModalOpen(true);
+                } else {
+                  setIsAdminModalOpen(true);
+                }
+              }}
+              isLoading={isInitialLoading}
+              theme={theme}
+              isAdmin={isAdmin}
+            />
+          </div>
+        </div>
       </main>
+
+      {/* Drawer Lateral Mobile de Filtros e Categorias */}
+      {isMobileFiltersOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden flex justify-start animate-in fade-in duration-200">
+          {/* Backdrop */}
+          <div
+            className={`fixed inset-0 backdrop-blur-xs transition-opacity ${
+              isDark ? 'bg-black/80' : 'bg-black/40'
+            }`}
+            onClick={() => setIsMobileFiltersOpen(false)}
+          />
+
+          {/* Drawer Lateral */}
+          <div
+            className={`relative w-80 max-w-[85vw] h-full p-5 flex flex-col justify-between shadow-2xl z-10 overflow-y-auto transition-colors ${
+              isDark
+                ? 'bg-[#0e0e0e] border-r border-white/10 text-white'
+                : 'bg-white border-r border-zinc-200 text-zinc-900'
+            }`}
+          >
+            <div>
+              <div className="flex items-center justify-between pb-3 mb-4 border-b border-current/10">
+                <span className="font-rounded font-bold text-sm uppercase tracking-wider">
+                  Menu & Categorias
+                </span>
+                <button
+                  onClick={() => setIsMobileFiltersOpen(false)}
+                  className={`p-1.5 rounded-full transition-colors ${
+                    isDark ? 'bg-white/5 text-white/70 hover:text-white' : 'bg-zinc-100 text-zinc-700 hover:text-zinc-950'
+                  }`}
+                  aria-label="Fechar filtros"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <SidebarFilter
+                categories={categories}
+                selectedCategory={selectedCategory}
+                onSelectCategory={setSelectedCategory}
+                categoryCounts={categoryCounts}
+                subcategories={subcategories}
+                selectedSubcategory={selectedSubcategory}
+                onSelectSubcategory={setSelectedSubcategory}
+                subcategoryCounts={subcategoryCounts}
+                categorySubcategoriesMap={categorySubcategoriesMap}
+                searchQuery={searchQuery}
+                onSearchChange={setSearchQuery}
+                sortOrder={sortOrder}
+                onSortChange={setSortOrder}
+                formatFilter={formatFilter}
+                onFormatFilterChange={setFormatFilter}
+                totalVideosCount={videos.length}
+                filteredCount={filteredAndSortedVideos.length}
+                theme={theme}
+                isMobileDrawer={true}
+                onCloseMobileDrawer={() => setIsMobileFiltersOpen(false)}
+              />
+            </div>
+
+            <div className="pt-4 mt-6 border-t border-current/10">
+              <button
+                type="button"
+                onClick={() => {
+                  setIsMobileFiltersOpen(false);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                className={`w-full py-2.5 rounded-xl text-xs font-rounded font-bold uppercase tracking-wider transition-colors ${
+                  isDark
+                    ? 'bg-white text-black hover:bg-white/90'
+                    : 'bg-zinc-900 text-white hover:bg-zinc-800'
+                }`}
+              >
+                Ver {filteredAndSortedVideos.length} Vídeos
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Rodapé Elegante */}
       <Footer

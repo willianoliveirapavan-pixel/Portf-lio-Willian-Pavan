@@ -18,7 +18,8 @@ import {
   FileVideo,
   AlertCircle,
   ShieldCheck,
-  Database
+  Database,
+  Clock
 } from 'lucide-react';
 import { VideoProject, VideoFormat, ThemeMode } from '../types';
 import { formatDateStrict } from '../utils/dateUtils';
@@ -26,7 +27,11 @@ import {
   parseVideoUrl, 
   getFallbackCover, 
   captureVideoFrame, 
-  getGuaranteedThumbnail 
+  getGuaranteedThumbnail,
+  extractYouTubeId,
+  fetchFullVideoMetadata,
+  fetchExactVideoDuration,
+  formatSecondsToDuration
 } from '../utils/videoUtils';
 import { SUBCATEGORY_SUGGESTIONS } from './AddVideoModal';
 
@@ -71,6 +76,8 @@ export const EditVideoModal: React.FC<EditVideoModalProps> = ({
   const [tagsInput, setTagsInput] = useState('');
   const [customThumbnail, setCustomThumbnail] = useState('');
   const [isCapturingThumb, setIsCapturingThumb] = useState(false);
+  const [isDetectingDuration, setIsDetectingDuration] = useState(false);
+  const [durationDetectedSuccess, setDurationDetectedSuccess] = useState(false);
   const [captureStatus, setCaptureStatus] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [successMsg, setSuccessMsg] = useState(false);
@@ -89,6 +96,7 @@ export const EditVideoModal: React.FC<EditVideoModalProps> = ({
   // Preencher os campos quando o vídeo selecionado for alterado
   useEffect(() => {
     setConfirmDelete(false);
+    setDurationDetectedSuccess(false);
     if (video) {
       setVideoUrl(video.videoUrl || '');
       setUploadedFile(null);
@@ -124,6 +132,72 @@ export const EditVideoModal: React.FC<EditVideoModalProps> = ({
   if (!isOpen || !video) return null;
   const isDark = theme === 'dark';
 
+  const autoFetchMetadata = async (url: string) => {
+    if (!url) return;
+    const cleanUrl = url.trim();
+    if (!cleanUrl) return;
+
+    try {
+      setIsCapturingThumb(true);
+      setIsDetectingDuration(true);
+      setDurationDetectedSuccess(false);
+      setCaptureStatus('Obtendo metadados e duração exata do vídeo original...');
+
+      const meta = await fetchFullVideoMetadata(cleanUrl);
+
+      if (meta.title && !title) {
+        setTitle(meta.title);
+      }
+      if (meta.author && !clientName) {
+        setClientName(meta.author);
+      }
+      if (meta.thumbnailUrl && !customThumbnail) {
+        setCustomThumbnail(meta.thumbnailUrl);
+      }
+      if (meta.detectedFormat) {
+        setFormat(meta.detectedFormat);
+        if (meta.detectedFormat === 'vertical' && category === 'Gameplays') {
+          setCategory('Vídeos Verticais');
+        }
+      }
+      if (meta.duration) {
+        setDuration(meta.duration);
+        setDurationDetectedSuccess(true);
+        setCaptureStatus(`Duração original detectada: ${meta.duration}`);
+      } else {
+        setCaptureStatus('Informações preenchidas automaticamente!');
+      }
+    } catch (e) {
+      console.error('Metadata auto-fetch error:', e);
+      setCaptureStatus('Erro ao carregar dados automáticos do vídeo.');
+    } finally {
+      setIsCapturingThumb(false);
+      setIsDetectingDuration(false);
+      setTimeout(() => setCaptureStatus(null), 4000);
+    }
+  };
+
+  const handleDetectDuration = async () => {
+    if (!videoUrl.trim()) return;
+    setIsDetectingDuration(true);
+    setCaptureStatus('Detectando duração original do vídeo...');
+    try {
+      const dur = await fetchExactVideoDuration(videoUrl.trim());
+      if (dur) {
+        setDuration(dur);
+        setDurationDetectedSuccess(true);
+        setCaptureStatus(`Duração original encontrada: ${dur}`);
+      } else {
+        setCaptureStatus('Não foi possível identificar a duração automaticamente.');
+      }
+    } catch (e) {
+      setCaptureStatus('Erro ao detectar duração.');
+    } finally {
+      setIsDetectingDuration(false);
+      setTimeout(() => setCaptureStatus(null), 3500);
+    }
+  };
+
   const handleUrlChange = (url: string) => {
     setVideoUrl(url);
     const parsed = parseVideoUrl(url);
@@ -135,6 +209,16 @@ export const EditVideoModal: React.FC<EditVideoModalProps> = ({
     }
     if (parsed.thumbnailUrl && !customThumbnail) {
       setCustomThumbnail(parsed.thumbnailUrl);
+    }
+
+    const isYt = url.includes('youtube.com') || url.includes('youtu.be') || url.includes('shorts');
+    const isVim = url.includes('vimeo.com');
+    if (isYt || isVim) {
+      const ytId = extractYouTubeId(url);
+      const vimMatch = url.match(/(?:vimeo\.com\/(?:video\/)?)([0-9]+)/i);
+      if (ytId || vimMatch) {
+        autoFetchMetadata(url);
+      }
     }
   };
 
@@ -817,24 +901,71 @@ export const EditVideoModal: React.FC<EditVideoModalProps> = ({
               />
             </div>
             <div className="space-y-1.5">
-              <label
-                className={`block text-[11px] font-mono uppercase tracking-wider ${
-                  isDark ? 'text-white/70' : 'text-zinc-700'
-                }`}
-              >
-                Duração (Ex: 08:45 ou 00:59)
-              </label>
-              <input
-                type="text"
-                value={duration || ''}
-                onChange={(e) => setDuration(e.target.value)}
-                placeholder="Ex: 05:30"
-                className={`w-full px-3 py-2.5 rounded-lg border text-xs font-mono ${
-                  isDark
-                    ? 'bg-white/5 border-white/10 text-white placeholder-white/20'
-                    : 'bg-zinc-50 border-zinc-300 text-zinc-900 placeholder-zinc-400'
-                }`}
-              />
+              <div className="flex items-center justify-between">
+                <label
+                  className={`block text-[11px] font-mono uppercase tracking-wider ${
+                    isDark ? 'text-white/70' : 'text-zinc-700'
+                  }`}
+                >
+                  Duração (Ex: 08:45 ou 00:59)
+                </label>
+                {videoUrl && (
+                  <button
+                    type="button"
+                    onClick={handleDetectDuration}
+                    disabled={isDetectingDuration}
+                    className={`inline-flex items-center gap-1 text-[10px] font-mono font-medium transition-opacity ${
+                      isDetectingDuration
+                        ? 'opacity-50 cursor-not-allowed text-zinc-400'
+                        : 'hover:opacity-80 text-emerald-500 underline cursor-pointer'
+                    }`}
+                    title="Detectar duração exata do vídeo original"
+                  >
+                    {isDetectingDuration ? (
+                      <>
+                        <Loader2 className="w-3 h-3 animate-spin" />
+                        <span>Detectando...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Clock className="w-3 h-3" />
+                        <span>{duration ? 'Redetectar original' : 'Detectar duração'}</span>
+                      </>
+                    )}
+                  </button>
+                )}
+              </div>
+              <div className="relative">
+                <input
+                  type="text"
+                  value={duration || ''}
+                  onChange={(e) => {
+                    setDuration(e.target.value);
+                    setDurationDetectedSuccess(false);
+                  }}
+                  placeholder="Ex: 05:30 ou 00:45"
+                  className={`w-full px-3 py-2.5 rounded-lg border text-xs font-mono ${
+                    durationDetectedSuccess
+                      ? isDark
+                        ? 'bg-emerald-500/10 border-emerald-500/40 text-white focus:border-emerald-500'
+                        : 'bg-emerald-50 border-emerald-400 text-zinc-900 focus:border-emerald-600'
+                      : isDark
+                      ? 'bg-white/5 border-white/10 text-white placeholder-white/20'
+                      : 'bg-zinc-50 border-zinc-300 text-zinc-900 placeholder-zinc-400'
+                  }`}
+                />
+                {durationDetectedSuccess && (
+                  <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1 pointer-events-none text-emerald-500 text-[10px] font-mono">
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">Original</span>
+                  </div>
+                )}
+              </div>
+              {durationDetectedSuccess && (
+                <p className="text-[10px] font-mono text-emerald-500 mt-1 flex items-center gap-1">
+                  ✓ Duração exata do vídeo original detectada com sucesso.
+                </p>
+              )}
             </div>
           </div>
 

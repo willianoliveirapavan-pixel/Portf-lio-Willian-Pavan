@@ -17,7 +17,8 @@ import {
   FileVideo,
   AlertCircle,
   ShieldCheck,
-  Database
+  Database,
+  Clock
 } from 'lucide-react';
 import { VideoProject, VideoFormat, ThemeMode } from '../types';
 import { formatDateStrict } from '../utils/dateUtils';
@@ -26,7 +27,10 @@ import {
   getFallbackCover, 
   captureVideoFrame, 
   getGuaranteedThumbnail,
-  extractYouTubeId
+  extractYouTubeId,
+  fetchFullVideoMetadata,
+  fetchExactVideoDuration,
+  formatSecondsToDuration
 } from '../utils/videoUtils';
 
 interface AddVideoModalProps {
@@ -81,6 +85,8 @@ export const AddVideoModal: React.FC<AddVideoModalProps> = ({
   const [tagsInput, setTagsInput] = useState('Retenção, Sound Design, Color Grading');
   const [customThumbnail, setCustomThumbnail] = useState('');
   const [isCapturingThumb, setIsCapturingThumb] = useState(false);
+  const [isDetectingDuration, setIsDetectingDuration] = useState(false);
+  const [durationDetectedSuccess, setDurationDetectedSuccess] = useState(false);
   const [captureStatus, setCaptureStatus] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [successMsg, setSuccessMsg] = useState(false);
@@ -90,59 +96,68 @@ export const AddVideoModal: React.FC<AddVideoModalProps> = ({
 
   const autoFetchMetadata = async (url: string) => {
     if (!url) return;
-    const isYt = url.includes('youtube.com') || url.includes('youtu.be') || url.includes('shorts');
-    const isVim = url.includes('vimeo.com');
-    if (!isYt && !isVim) return;
-
-    const ytId = extractYouTubeId(url);
-    const vimMatch = url.match(/(?:vimeo\.com\/(?:video\/)?)([0-9]+)/i);
-    if (!ytId && !vimMatch) return;
+    const cleanUrl = url.trim();
+    if (!cleanUrl) return;
 
     try {
       setIsCapturingThumb(true);
-      setCaptureStatus('Obtendo metadados do vídeo...');
+      setIsDetectingDuration(true);
+      setDurationDetectedSuccess(false);
+      setCaptureStatus('Obtendo metadados e duração exata do vídeo original...');
 
-      let targetUrl = url.trim();
-      if (!targetUrl.startsWith('http://') && !targetUrl.startsWith('https://')) {
-        targetUrl = 'https://' + targetUrl;
+      const meta = await fetchFullVideoMetadata(cleanUrl);
+
+      if (meta.title && !title) {
+        setTitle(meta.title);
       }
-
-      let fetchUrl = '';
-      if (isYt) {
-        fetchUrl = `https://www.youtube.com/oembed?url=${encodeURIComponent(targetUrl)}&format=json`;
-      } else if (isVim) {
-        fetchUrl = `https://vimeo.com/api/oembed.json?url=${encodeURIComponent(targetUrl)}`;
+      if (meta.author && !clientName) {
+        setClientName(meta.author);
+        localStorage.setItem('melzita_last_client_name', meta.author);
       }
-
-      const res = await fetch(fetchUrl);
-      if (res.ok) {
-        const data = await res.json();
-        if (data.title) {
-          setTitle(data.title);
+      if (meta.thumbnailUrl && !customThumbnail) {
+        setCustomThumbnail(meta.thumbnailUrl);
+      }
+      if (meta.detectedFormat) {
+        setFormat(meta.detectedFormat);
+        if (meta.detectedFormat === 'vertical' && category === 'Gameplays') {
+          setCategory('Vídeos Verticais');
         }
-        if (data.author_name) {
-          setClientName(data.author_name);
-          localStorage.setItem('melzita_last_client_name', data.author_name);
-        }
-        if (data.thumbnail_url) {
-          setCustomThumbnail(data.thumbnail_url);
-        }
-        if (data.duration && typeof data.duration === 'number') {
-          const mins = Math.floor(data.duration / 60);
-          const secs = data.duration % 60;
-          setDuration(`${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`);
-        } else if (isYt) {
-          setDuration(url.includes('shorts') ? '00:45' : '05:30');
-        }
-        setCaptureStatus('Informações preenchidas automaticamente!');
+      }
+      if (meta.duration) {
+        setDuration(meta.duration);
+        setDurationDetectedSuccess(true);
+        setCaptureStatus(`Duração original detectada: ${meta.duration}`);
       } else {
-        setCaptureStatus('Metadados públicos não encontrados.');
+        setCaptureStatus('Informações preenchidas automaticamente!');
       }
     } catch (e) {
-      console.error('oEmbed error:', e);
-      setCaptureStatus('Erro ao carregar dados do vídeo.');
+      console.error('Metadata auto-fetch error:', e);
+      setCaptureStatus('Erro ao carregar dados automáticos do vídeo.');
     } finally {
       setIsCapturingThumb(false);
+      setIsDetectingDuration(false);
+      setTimeout(() => setCaptureStatus(null), 4000);
+    }
+  };
+
+  const handleDetectDuration = async () => {
+    if (!videoUrl.trim()) return;
+    setIsDetectingDuration(true);
+    setCaptureStatus('Detectando duração original do vídeo...');
+    try {
+      const dur = await fetchExactVideoDuration(videoUrl.trim());
+      if (dur) {
+        setDuration(dur);
+        setDurationDetectedSuccess(true);
+        setCaptureStatus(`Duração original encontrada: ${dur}`);
+      } else {
+        setCaptureStatus('Não foi possível identificar a duração automaticamente.');
+      }
+    } catch (e) {
+      setCaptureStatus('Erro ao detectar duração.');
+    } finally {
+      setIsDetectingDuration(false);
+      setTimeout(() => setCaptureStatus(null), 3500);
     }
   };
 
@@ -950,24 +965,71 @@ export const AddVideoModal: React.FC<AddVideoModalProps> = ({
             </div>
 
             <div>
-              <label
-                className={`block font-mono uppercase tracking-wider text-[11px] font-medium mb-1.5 ${
-                  isDark ? 'text-white/80' : 'text-zinc-700'
-                }`}
-              >
-                Duração (Ex: 08:30 ou 00:45)
-              </label>
-              <input
-                type="text"
-                placeholder="Ex: 05:20"
-                value={duration || ''}
-                onChange={(e) => setDuration(e.target.value)}
-                className={`w-full px-4 py-2.5 border rounded-xl font-mono transition-colors focus:outline-none ${
-                  isDark
-                    ? 'bg-white/5 border-white/10 text-white placeholder-white/30 focus:border-white/40'
-                    : 'bg-zinc-50 border-zinc-300 text-zinc-900 placeholder-zinc-400 focus:border-zinc-700'
-                }`}
-              />
+              <div className="flex items-center justify-between mb-1.5">
+                <label
+                  className={`block font-mono uppercase tracking-wider text-[11px] font-medium ${
+                    isDark ? 'text-white/80' : 'text-zinc-700'
+                  }`}
+                >
+                  Duração
+                </label>
+                {videoUrl && (
+                  <button
+                    type="button"
+                    onClick={handleDetectDuration}
+                    disabled={isDetectingDuration}
+                    className={`inline-flex items-center gap-1 text-[10px] font-mono font-medium transition-opacity ${
+                      isDetectingDuration
+                        ? 'opacity-50 cursor-not-allowed text-zinc-400'
+                        : 'hover:opacity-80 text-emerald-500 underline cursor-pointer'
+                    }`}
+                    title="Detectar duração exata do vídeo original"
+                  >
+                    {isDetectingDuration ? (
+                      <>
+                        <Loader2 className="w-3 h-3 animate-spin" />
+                        <span>Detectando...</span>
+                      </>
+                    ) : (
+                      <>
+                        <Clock className="w-3 h-3" />
+                        <span>{duration ? 'Redetectar original' : 'Detectar duração'}</span>
+                      </>
+                    )}
+                  </button>
+                )}
+              </div>
+              <div className="relative">
+                <input
+                  type="text"
+                  placeholder="Ex: 05:20 ou 00:45"
+                  value={duration || ''}
+                  onChange={(e) => {
+                    setDuration(e.target.value);
+                    setDurationDetectedSuccess(false);
+                  }}
+                  className={`w-full px-4 py-2.5 border rounded-xl font-mono transition-colors focus:outline-none ${
+                    durationDetectedSuccess
+                      ? isDark
+                        ? 'bg-emerald-500/10 border-emerald-500/40 text-white focus:border-emerald-500'
+                        : 'bg-emerald-50 border-emerald-400 text-zinc-900 focus:border-emerald-600'
+                      : isDark
+                      ? 'bg-white/5 border-white/10 text-white placeholder-white/30 focus:border-white/40'
+                      : 'bg-zinc-50 border-zinc-300 text-zinc-900 placeholder-zinc-400 focus:border-zinc-700'
+                  }`}
+                />
+                {durationDetectedSuccess && (
+                  <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1 pointer-events-none text-emerald-500 text-[10px] font-mono">
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">Original</span>
+                  </div>
+                )}
+              </div>
+              {durationDetectedSuccess && (
+                <p className="text-[10px] font-mono text-emerald-500 mt-1 flex items-center gap-1">
+                  ✓ Duração exata do vídeo original detectada com sucesso.
+                </p>
+              )}
             </div>
           </div>
 

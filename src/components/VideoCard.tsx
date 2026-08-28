@@ -126,16 +126,16 @@ export const VideoCard: React.FC<VideoCardProps> = ({
         delay: Math.min(index * 0.04, 0.3),
         ease: [0.22, 1, 0.36, 1],
       }}
-      className={`group relative flex flex-col rounded-2xl overflow-hidden border transition-all duration-300 will-change-transform ${
+      className={`group relative flex flex-col rounded-xl overflow-hidden border transition-all duration-300 will-change-transform ${
         disableSpans
           ? 'w-full'
           : isVertical
-            ? 'col-span-6 md:col-span-4 lg:col-span-3'
-            : 'col-span-12 md:col-span-6 lg:col-span-4'
+            ? 'col-span-6 sm:col-span-4 lg:col-span-3'
+            : 'col-span-12 sm:col-span-6 lg:col-span-4'
       } ${
         isDark
-          ? 'bg-[#0a0a0a] border-white/10 hover:border-white/30 hover:shadow-[0_16px_32px_-8px_rgba(0,0,0,0.8)]'
-          : 'bg-white border-zinc-200 hover:border-zinc-300 hover:shadow-[0_16px_32px_-8px_rgba(0,0,0,0.12)]'
+          ? 'bg-[#0a0a0a] border-white/10 hover:border-white/25 hover:shadow-[0_12px_24px_-8px_rgba(0,0,0,0.8)]'
+          : 'bg-white border-zinc-200 hover:border-zinc-300 hover:shadow-[0_12px_24px_-8px_rgba(0,0,0,0.08)]'
       }`}
     >
       {/* Contêiner da Thumbnail com Aspect Ratio Estrito e Seguro */}
@@ -156,35 +156,35 @@ export const VideoCard: React.FC<VideoCardProps> = ({
         />
 
         {/* Gradiente Escuro Suave com Transição de Fade no Hover */}
-        <div className="absolute inset-0 bg-gradient-to-t from-black via-black/35 to-transparent opacity-80 group-hover:opacity-50 transition-opacity duration-300 ease-out pointer-events-none" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent opacity-80 group-hover:opacity-50 transition-opacity duration-300 ease-out pointer-events-none" />
 
         {/* Badges Superiores: Formato e Duração com Fade Suave */}
-        <div className="absolute top-3 left-3 right-3 flex items-center justify-between pointer-events-none transition-all duration-300 group-hover:translate-y-[-2px]">
-          <div className="flex items-center gap-1.5">
-            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-mono uppercase tracking-widest bg-black/80 text-white border border-white/20 backdrop-blur-md transition-colors duration-300 group-hover:border-white/40">
+        <div className="absolute top-2 left-2 right-2 flex items-center justify-between pointer-events-none transition-all duration-300 group-hover:translate-y-[-2px]">
+          <div className="flex items-center gap-1">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-mono uppercase tracking-wider bg-black/80 text-white border border-white/20 backdrop-blur-md transition-colors duration-300 group-hover:border-white/40">
               {isVertical ? (
                 <>
-                  <Smartphone className="w-3 h-3 text-white/80" />
-                  <span>9:16 • Vertical</span>
+                  <Smartphone className="w-2.5 h-2.5 text-white/80" />
+                  <span>9:16</span>
                 </>
               ) : (
                 <>
-                  <Monitor className="w-3 h-3 text-white/80" />
-                  <span>16:9 • Horizontal</span>
+                  <Monitor className="w-2.5 h-2.5 text-white/80" />
+                  <span>16:9</span>
                 </>
               )}
             </span>
 
             {video.isRecent && (
-              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-mono font-bold uppercase tracking-wider bg-amber-500 text-black border border-amber-400 shadow-[0_0_12px_rgba(245,158,11,0.6)] animate-pulse">
-                <Sparkles className="w-2.5 h-2.5 fill-amber-950 text-amber-950" />
+              <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[8.5px] font-mono font-bold uppercase tracking-wider bg-amber-500 text-black border border-amber-400 shadow-[0_0_10px_rgba(245,158,11,0.5)] animate-pulse">
+                <Sparkles className="w-2 h-2 fill-amber-950 text-amber-950" />
                 <span>Último</span>
               </span>
             )}
           </div>
 
           {video.duration && (
-            <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-mono font-medium bg-black/80 text-white/90 backdrop-blur-xs border border-white/20">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-mono font-medium bg-black/80 text-white/90 backdrop-blur-xs border border-white/20">
               <Clock className="w-2.5 h-2.5 text-white/60" />
               <span>{video.duration}</span>
             </span>
@@ -193,19 +193,19 @@ export const VideoCard: React.FC<VideoCardProps> = ({
 
         {/* Botão Central de Play no Hover com Microinteração Minimalista */}
         <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-          <div className="w-13 h-13 rounded-full bg-white text-black flex items-center justify-center transform scale-75 opacity-0 group-hover:opacity-100 group-hover:scale-100 transition-all duration-300 ease-out shadow-[0_8px_30px_rgb(0,0,0,0.5)]">
-            <Play className="w-5 h-5 ml-0.5 fill-current text-black" />
+          <div className="w-11 h-11 rounded-full bg-white text-black flex items-center justify-center transform scale-75 opacity-0 group-hover:opacity-100 group-hover:scale-100 transition-all duration-300 ease-out shadow-[0_8px_24px_rgb(0,0,0,0.4)]">
+            <Play className="w-4 h-4 ml-0.5 fill-current text-black" />
           </div>
         </div>
 
         {/* Categoria e Subcategoria sobreposta no canto inferior da thumb */}
-        <div className="absolute bottom-2.5 left-3 right-3 flex items-center gap-1.5 pointer-events-none overflow-hidden">
-          <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-mono uppercase tracking-wider backdrop-blur-xs truncate border ${
+        <div className="absolute bottom-2 left-2 right-2 flex items-center gap-1 pointer-events-none overflow-hidden">
+          <span className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[9px] font-mono uppercase tracking-wider backdrop-blur-xs truncate border ${
             video.isRecommendation
               ? 'bg-emerald-950/90 text-emerald-300 border-emerald-500/30'
               : 'bg-black/85 text-white/90 border-white/10'
           }`}>
-            {video.isRecommendation && <Sparkles className="w-2.5 h-2.5 text-emerald-400" />}
+            {video.isRecommendation && <Sparkles className="w-2 h-2 text-emerald-400" />}
             <span>{video.isRecommendation ? 'Recomendado' : video.category}</span>
             {!video.isRecommendation && video.subcategory && (
               <>
@@ -219,7 +219,7 @@ export const VideoCard: React.FC<VideoCardProps> = ({
 
       {/* Seção Inferior de Dados: Título e Data de Publicação estrita dd-mm-aaaa */}
       <div
-        className={`p-4 flex flex-col flex-1 justify-between transition-colors ${
+        className={`p-3 sm:p-3.5 flex flex-col flex-1 justify-between transition-colors ${
           isDark ? 'bg-[#0a0a0a]' : 'bg-white'
         }`}
       >
@@ -227,7 +227,7 @@ export const VideoCard: React.FC<VideoCardProps> = ({
           {/* Título do Vídeo */}
           <h3
             onClick={() => onSelectVideo(video)}
-            className={`text-xs sm:text-sm font-semibold line-clamp-2 cursor-pointer transition-colors leading-snug tracking-tight ${
+            className={`text-xs sm:text-[13px] font-bold line-clamp-2 cursor-pointer transition-colors leading-snug tracking-tight font-rounded ${
               isDark
                 ? 'text-white hover:text-white/70'
                 : 'text-zinc-900 hover:text-zinc-600'
@@ -237,24 +237,30 @@ export const VideoCard: React.FC<VideoCardProps> = ({
             {video.title}
           </h3>
 
-          {/* Nome do Cliente / Canal se disponível */}
+          {/* Nome do Cliente / Canal com Destaque Elegante */}
           {video.clientName && (
-            <p
-              className={`text-[11px] mt-1 line-clamp-1 font-mono uppercase tracking-wider ${
-                isDark ? 'text-white/50' : 'text-zinc-500 font-medium'
-              }`}
-            >
-              {video.clientName}
-            </p>
+            <div className="mt-1 flex items-center gap-1 flex-wrap">
+              <span
+                className={`inline-flex items-center gap-1 px-1.5 py-0.2 rounded-md text-[10px] font-rounded font-semibold tracking-normal border transition-colors ${
+                  isDark
+                    ? 'bg-white/10 border-white/15 text-white/90'
+                    : 'bg-zinc-100 border-zinc-200 text-zinc-900'
+                }`}
+                title={`Canal / Criador: ${video.clientName}`}
+              >
+                <span className="w-1 h-1 rounded-full bg-emerald-400"></span>
+                <span className="truncate max-w-[160px]">{video.clientName}</span>
+              </span>
+            </div>
           )}
 
           {/* Tags de Softwares / Ferramentas utilizadas */}
           {video.tools && video.tools.length > 0 && (
-            <div className="flex flex-wrap gap-1.5 mt-3">
+            <div className="flex flex-wrap gap-1 mt-2">
               {video.tools.slice(0, 3).map((tool) => (
                 <span
                   key={tool}
-                  className={`px-2.5 py-0.5 rounded-full text-[10px] font-mono uppercase tracking-wider border ${
+                  className={`px-2 py-0.2 rounded-md text-[9px] font-mono uppercase tracking-wider border ${
                     isDark
                       ? 'bg-white/5 text-white/70 border-white/10'
                       : 'bg-zinc-100 text-zinc-700 border-zinc-200'
@@ -265,7 +271,7 @@ export const VideoCard: React.FC<VideoCardProps> = ({
               ))}
               {video.tools.length > 3 && (
                 <span
-                  className={`px-2 py-0.5 rounded-full text-[9px] font-mono ${
+                  className={`px-1.5 py-0.2 rounded-md text-[8.5px] font-mono ${
                     isDark ? 'text-white/40' : 'text-zinc-400'
                   }`}
                 >
@@ -278,7 +284,7 @@ export const VideoCard: React.FC<VideoCardProps> = ({
 
         {/* Rodapé do Card com a Data Estrita no formato dd-mm-aaaa */}
         <div
-          className={`pt-3 mt-3.5 border-t flex items-center justify-between text-[11px] ${
+          className={`pt-2.5 mt-2.5 border-t flex items-center justify-between text-[10px] ${
             isDark ? 'border-white/10 text-white/50' : 'border-zinc-100 text-zinc-500'
           }`}
         >

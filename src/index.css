@@ -2,18 +2,26 @@
 
 @layer base {
   * {
-    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    font-family: 'Outfit', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   }
   
   body {
-    font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-    letter-spacing: -0.012em;
+    font-family: 'Outfit', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    letter-spacing: -0.01em;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
   .font-display {
-    font-family: 'Syne', 'Plus Jakarta Sans', sans-serif !important;
+    font-family: 'Outfit', 'Syne', sans-serif !important;
+  }
+
+  .font-rounded {
+    font-family: 'Outfit', sans-serif !important;
+  }
+
+  .font-rounded-soft {
+    font-family: 'Comfortaa', 'Outfit', cursive, sans-serif !important;
   }
 
   code, pre, .font-mono {
