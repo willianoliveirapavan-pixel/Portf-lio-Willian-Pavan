@@ -48,62 +48,6 @@ export const Footer: React.FC<FooterProps> = ({
       }`}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 space-y-12">
-        {/* Bloco de Aviso Legal & Garantia de Autoria 100% */}
-        <div
-          id="legal-authenticity-card"
-          className={`p-6 rounded-2xl border transition-colors ${
-            isDark
-              ? 'bg-white/[0.02] border-white/10'
-              : 'bg-white border-zinc-200 shadow-xs'
-          }`}
-        >
-          <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4">
-            <div className="flex items-start gap-3.5">
-              <div className="p-2.5 rounded-xl bg-emerald-500/10 text-emerald-500 border border-emerald-500/20 shrink-0 mt-0.5">
-                <ShieldCheck className="w-5 h-5" />
-              </div>
-              <div className="space-y-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-xs font-bold uppercase tracking-wider text-emerald-500 flex items-center gap-1">
-                    <CheckCircle2 className="w-3.5 h-3.5" />
-                    Aviso Legal • Autoria 100% Própria Garantida
-                  </span>
-                  <span
-                    className={`text-[9px] font-mono uppercase px-2.5 py-0.5 rounded-full border ${
-                      isDark
-                        ? 'bg-white/5 border-white/10 text-white/50'
-                        : 'bg-zinc-100 border-zinc-200 text-zinc-600'
-                    }`}
-                  >
-                    Comprovação Disponível
-                  </span>
-                </div>
-                <p
-                  className={`text-xs leading-relaxed max-w-4xl ${
-                    isDark ? 'text-white/70' : 'text-zinc-600'
-                  }`}
-                >
-                  Todos os vídeos presentes neste portfólio foram integralmente editados por mim, <strong>{profile.name}</strong> (editor único). Não há vídeos de outros editores aqui. Para comprovar a autenticidade e garantir total transparência contra portfólios falsos, possuo os registros de aprovação com os clientes (prints do WhatsApp), arquivos de áudio brutos e timelines completas de projetos (.prproj/.aep).
-                </p>
-              </div>
-            </div>
-
-            {onOpenLegalNotice && (
-              <button
-                onClick={onOpenLegalNotice}
-                className={`shrink-0 px-4 py-2 rounded-full border text-[11px] font-mono uppercase tracking-wider font-semibold transition-all flex items-center gap-1.5 ${
-                  isDark
-                    ? 'bg-white/5 hover:bg-white/10 border-white/15 text-white/80 hover:text-white'
-                    : 'bg-zinc-50 hover:bg-zinc-100 border-zinc-300 text-zinc-800 shadow-2xs'
-                }`}
-              >
-                <FileCheck className="w-3.5 h-3.5 text-emerald-500" />
-                <span>Ler Termo de Autoria</span>
-              </button>
-            )}
-          </div>
-        </div>
-
         <div className="grid grid-cols-1 md:grid-cols-3 gap-10 items-start">
           {/* Coluna 1: Nome, Logo & Posicionamento */}
           <div className="space-y-3.5">

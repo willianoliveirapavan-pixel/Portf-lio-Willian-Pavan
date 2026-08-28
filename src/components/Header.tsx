@@ -97,7 +97,7 @@ export const Header: React.FC<HeaderProps> = ({
                 {onOpenLegalNotice && (
                   <button
                     onClick={onOpenLegalNotice}
-                    className={`hidden lg:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] uppercase tracking-widest font-mono font-medium border transition-all ${
+                    className={`hidden sm:inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] uppercase tracking-widest font-mono font-medium border transition-all ${
                       isDark
                         ? 'bg-emerald-950/40 text-emerald-300 border-emerald-800/40 hover:bg-emerald-900/50'
                         : 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
@@ -105,7 +105,7 @@ export const Header: React.FC<HeaderProps> = ({
                     title="Ver Termo de Autenticidade e Autoria 100% Própria"
                   >
                     <ShieldCheck className="w-3 h-3 text-emerald-500" />
-                    <span>100% Autoral</span>
+                    <span>Ler Termo de Autoria</span>
                   </button>
                 )}
               </div>
