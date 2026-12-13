@@ -91,5 +91,25 @@ export const defaultVideos: VideoProject[] = [
     createdAt: '2026-12-12T18:00:01.000Z',
     createdAtMs: 1797098401000,
   },
+  {
+    id: 'vid-yt-1-9D3sU8UXo',
+    title: 'A múmia de 1920 que parece estar dormindo.',
+    date: '12-12-2026',
+    category: 'Vídeos Verticais',
+    subcategory: 'NOTÍCIAS & CURIOSIDADES',
+    format: 'vertical',
+    videoSource: 'youtube',
+    videoUrl: 'https://www.youtube.com/shorts/1-9D3sU8UXo',
+    embedUrl:
+      'https://www.youtube-nocookie.com/embed/1-9D3sU8UXo?enablejsapi=1&controls=0&modestbranding=1&rel=0&iv_load_policy=3&playsinline=1&fs=0&cc_load_policy=0&cc_lang_pref=off&hl=pt-BR&vq=highres',
+    thumbnailUrl: 'https://img.youtube.com/vi/1-9D3sU8UXo/hqdefault.jpg',
+    duration: '01:49',
+    clientName: 'MelzyNews',
+    tools: ['Premiere Pro', 'After Effects'],
+    tags: ['Retenção', 'Sound Design', 'Color Grading'],
+    isRecent: true,
+    createdAt: '2026-12-12T18:00:05.000Z',
+    createdAtMs: 1797098405000,
+  },
 ];
 

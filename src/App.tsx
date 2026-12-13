@@ -118,7 +118,13 @@ const mergePortfolioVideos = (incomingVideos: VideoProject[]): VideoProject[] =>
   const existingIds = new Set<string>();
   const existingYtIds = new Set<string>();
   const canonicalCategories = new Map<string, string>();
-  const canonicalSubcategories = new Map<string, string>();
+  const canonicalSubcategoriesByCat = new Map<string, Map<string, string>>();
+
+  const normSubKey = (sub: string) =>
+    normalizeCategory(sub)
+      .replace(/&/g, ' e ')
+      .replace(/\s+/g, ' ')
+      .trim();
 
   const sanitizedIncoming = incomingVideos.map((v) => {
     const withThumb = ensureVideoThumbnail(v);
@@ -127,6 +133,9 @@ const mergePortfolioVideos = (incomingVideos: VideoProject[]): VideoProject[] =>
     const ytId = extractYouTubeId(withThumb.videoUrl) || extractYouTubeId(withThumb.embedUrl);
     if (ytId) existingYtIds.add(ytId);
 
+    const isVert = withThumb.format === 'vertical' || isVerticalCategory(withThumb.category || '');
+    const catKey = isVert ? 'videos verticais' : normalizeCategory(withThumb.category || '');
+
     if (withThumb.category && withThumb.category.trim()) {
       const normCat = normalizeCategory(withThumb.category);
       if (!canonicalCategories.has(normCat)) {
@@ -134,10 +143,14 @@ const mergePortfolioVideos = (incomingVideos: VideoProject[]): VideoProject[] =>
       }
     }
 
-    if (withThumb.subcategory && withThumb.subcategory.trim()) {
-      const normSub = normalizeCategory(withThumb.subcategory);
-      if (!canonicalSubcategories.has(normSub)) {
-        canonicalSubcategories.set(normSub, withThumb.subcategory.trim());
+    if (withThumb.subcategory && withThumb.subcategory.trim() && catKey) {
+      if (!canonicalSubcategoriesByCat.has(catKey)) {
+        canonicalSubcategoriesByCat.set(catKey, new Map<string, string>());
+      }
+      const subMap = canonicalSubcategoriesByCat.get(catKey)!;
+      const nSub = normSubKey(withThumb.subcategory);
+      if (!subMap.has(nSub)) {
+        subMap.set(nSub, withThumb.subcategory.trim());
       }
     }
 
@@ -156,11 +169,12 @@ const mergePortfolioVideos = (incomingVideos: VideoProject[]): VideoProject[] =>
     const normCat = normalizeCategory(seedVideo.category);
     const alignedCategory = canonicalCategories.get(normCat) || seedVideo.category;
 
-    const normSub = seedVideo.subcategory ? normalizeCategory(seedVideo.subcategory) : '';
+    const isSeedVert = seedVideo.format === 'vertical' || isVerticalCategory(seedVideo.category);
+    const seedCatKey = isSeedVert ? 'videos verticais' : normCat;
+    const subMap = canonicalSubcategoriesByCat.get(seedCatKey);
+    const nSub = seedVideo.subcategory ? normSubKey(seedVideo.subcategory) : '';
     const alignedSubcategory =
-      normSub && canonicalSubcategories.has(normSub)
-        ? canonicalSubcategories.get(normSub)
-        : seedVideo.subcategory;
+      nSub && subMap?.has(nSub) ? subMap.get(nSub) : seedVideo.subcategory;
 
     merged.push(
       ensureVideoThumbnail({
