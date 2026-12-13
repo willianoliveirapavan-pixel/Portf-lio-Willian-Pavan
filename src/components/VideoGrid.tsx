@@ -44,21 +44,21 @@ export const VideoGrid: React.FC<VideoGridProps> = ({
 }) => {
   const isDark = theme === 'dark';
 
-  // Identificar os últimos 3 vídeos adicionados no site por data de publicação
-  const newestThreeIds = React.useMemo(() => {
+  // Identificar os últimos 4 vídeos adicionados no site por data de publicação
+  const newestRecentIds = React.useMemo(() => {
     const listToUse = allVideos && allVideos.length > 0 ? allVideos : videos;
     if (!listToUse || listToUse.length === 0) return new Set<string>();
     const sorted = sortVideosChronologicalDesc<VideoProject>(listToUse);
-    return new Set<string>(sorted.slice(0, 3).map((v) => v.id));
+    return new Set<string>(sorted.slice(0, 4).map((v) => v.id));
   }, [allVideos, videos]);
 
   // Função para anexar a flag 'isRecent' aos vídeos
   const enrichVideoWithRecentFlag = React.useCallback((v: VideoProject): VideoProject => {
     return {
       ...v,
-      isRecent: newestThreeIds.has(v.id)
+      isRecent: Boolean(v.isRecent) || newestRecentIds.has(v.id)
     };
-  }, [newestThreeIds]);
+  }, [newestRecentIds]);
 
   // Renderização do Efeito de Esqueleto (Skeleton Screen) durante carregamento
   if (isLoading) {
@@ -208,8 +208,25 @@ export const VideoGrid: React.FC<VideoGridProps> = ({
   // Se o usuário selecionou 'Todos', organizamos e separamos por categorias ordenadas cronologicamente
   const shouldGroupByCategories = selectedCategory === 'Todos';
 
-  // Obter categorias únicas presentes nos vídeos filtrados
-  const distinctCategories: string[] = Array.from(new Set(videos.map((v) => v.category)));
+  const normCat = (cat: string) =>
+    cat
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .trim();
+
+  // Obter categorias únicas presentes nos vídeos filtrados (agrupando variações de maiúsculas/minúsculas)
+  const distinctCategories: string[] = [];
+  const seenNormCats = new Set<string>();
+  videos.forEach((v) => {
+    const raw = v.category?.trim();
+    if (!raw) return;
+    const norm = normCat(raw);
+    if (!seenNormCats.has(norm)) {
+      seenNormCats.add(norm);
+      distinctCategories.push(raw);
+    }
+  });
 
   const getCategoryIcon = (cat: string) => {
     const iconClass = `w-4 h-4 ${isDark ? 'text-white/80' : 'text-zinc-700'}`;
@@ -237,7 +254,7 @@ export const VideoGrid: React.FC<VideoGridProps> = ({
     return (
       <div id="video-portfolio-sections" className="space-y-12">
         {distinctCategories.map((category) => {
-          const categoryVideos = videos.filter((v) => v.category === category);
+          const categoryVideos = videos.filter((v) => normCat(v.category || '') === normCat(category));
           if (categoryVideos.length === 0) return null;
 
           const enrichedCategoryVideos: VideoProject[] = categoryVideos.map(enrichVideoWithRecentFlag);

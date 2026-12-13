@@ -47,6 +47,26 @@ const STORAGE_KEY_THEME = 'melzita_theme_mode_v2';
 const STORAGE_KEY_PREFS = 'video_portfolio_user_preferences_v2';
 const STORAGE_KEY_VIDEOS_CACHE = 'video_portfolio_cache_v2';
 const STORAGE_KEY_ADMIN = 'melzita_admin_session_v2';
+const STORAGE_KEY_DELETED_DEFAULTS = 'melzita_deleted_default_videos_v1';
+
+const getDeletedDefaultIds = (): Set<string> => {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY_DELETED_DEFAULTS);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (Array.isArray(parsed)) return new Set(parsed.map(String));
+    }
+  } catch {}
+  return new Set();
+};
+
+const addDeletedDefaultId = (id: string) => {
+  try {
+    const current = getDeletedDefaultIds();
+    current.add(id);
+    localStorage.setItem(STORAGE_KEY_DELETED_DEFAULTS, JSON.stringify(Array.from(current)));
+  } catch {}
+};
 
 // Função auxiliar para garantir que todo vídeo tenha uma capa válida
 const ensureVideoThumbnail = (video: VideoProject): VideoProject => {
@@ -92,6 +112,68 @@ export const isVideoInCategory = (video: VideoProject, cat: string) => {
   return normalizeCategory(video.category) === normalizeCategory(cat);
 };
 
+// Mescla segura e idempotente dos vídeos vindos do Firestore/cache com os vídeos padrão recentes
+const mergePortfolioVideos = (incomingVideos: VideoProject[]): VideoProject[] => {
+  const deletedIds = getDeletedDefaultIds();
+  const existingIds = new Set<string>();
+  const existingYtIds = new Set<string>();
+  const canonicalCategories = new Map<string, string>();
+  const canonicalSubcategories = new Map<string, string>();
+
+  const sanitizedIncoming = incomingVideos.map((v) => {
+    const withThumb = ensureVideoThumbnail(v);
+    if (withThumb.id) existingIds.add(withThumb.id);
+
+    const ytId = extractYouTubeId(withThumb.videoUrl) || extractYouTubeId(withThumb.embedUrl);
+    if (ytId) existingYtIds.add(ytId);
+
+    if (withThumb.category && withThumb.category.trim()) {
+      const normCat = normalizeCategory(withThumb.category);
+      if (!canonicalCategories.has(normCat)) {
+        canonicalCategories.set(normCat, withThumb.category.trim());
+      }
+    }
+
+    if (withThumb.subcategory && withThumb.subcategory.trim()) {
+      const normSub = normalizeCategory(withThumb.subcategory);
+      if (!canonicalSubcategories.has(normSub)) {
+        canonicalSubcategories.set(normSub, withThumb.subcategory.trim());
+      }
+    }
+
+    return withThumb;
+  });
+
+  const merged = [...sanitizedIncoming];
+
+  for (const seedVideo of defaultVideos) {
+    if (deletedIds.has(seedVideo.id)) continue;
+    if (existingIds.has(seedVideo.id)) continue;
+
+    const seedYtId = extractYouTubeId(seedVideo.videoUrl) || extractYouTubeId(seedVideo.embedUrl);
+    if (seedYtId && existingYtIds.has(seedYtId)) continue;
+
+    const normCat = normalizeCategory(seedVideo.category);
+    const alignedCategory = canonicalCategories.get(normCat) || seedVideo.category;
+
+    const normSub = seedVideo.subcategory ? normalizeCategory(seedVideo.subcategory) : '';
+    const alignedSubcategory =
+      normSub && canonicalSubcategories.has(normSub)
+        ? canonicalSubcategories.get(normSub)
+        : seedVideo.subcategory;
+
+    merged.push(
+      ensureVideoThumbnail({
+        ...seedVideo,
+        category: alignedCategory,
+        subcategory: alignedSubcategory,
+      })
+    );
+  }
+
+  return merged;
+};
+
 export default function App() {
   // Tema Padrão: Modo Claro para todos os visitantes por padrão
   const [theme, setTheme] = useState<ThemeMode>(() => {
@@ -132,10 +214,10 @@ export default function App() {
       const cached = localStorage.getItem(STORAGE_KEY_VIDEOS_CACHE);
       if (cached) {
         const parsed = JSON.parse(cached);
-        if (Array.isArray(parsed)) return sortVideosChronologicalDesc(parsed.map(ensureVideoThumbnail));
+        if (Array.isArray(parsed)) return sortVideosChronologicalDesc(mergePortfolioVideos(parsed));
       }
     } catch {}
-    return sortVideosChronologicalDesc(defaultVideos.map(ensureVideoThumbnail));
+    return sortVideosChronologicalDesc(mergePortfolioVideos(defaultVideos));
   });
 
   const [isInitialLoading, setIsInitialLoading] = useState(true);
@@ -266,11 +348,11 @@ export default function App() {
   const [isSecurityModalOpen, setIsSecurityModalOpen] = useState(false);
   const [isLegalNoticeModalOpen, setIsLegalNoticeModalOpen] = useState(false);
 
-  // Sincronização em tempo real com Firebase Firestore
+  // Sincronização em tempo real com Firebase Firestore (mesclando de forma segura e sem duplicar)
   useEffect(() => {
     const unsubscribe = subscribeToVideos(
       (firestoreVideos) => {
-        const sanitized = sortVideosChronologicalDesc(firestoreVideos.map(ensureVideoThumbnail));
+        const sanitized = sortVideosChronologicalDesc(mergePortfolioVideos(firestoreVideos));
         setVideos(sanitized);
         setIsInitialLoading(false);
         try {
@@ -300,11 +382,12 @@ export default function App() {
     } catch {}
   }, [selectedCategory, selectedSubcategory, sortOrder]);
 
-  // Contagem de vídeos por categoria considerando vídeos verticais e categorias cadastradas
+  // Contagem de vídeos por categoria considerando vídeos verticais e categorias cadastradas (agrupadas sem duplicar maiúsculas/minúsculas)
   const categoryCounts = useMemo(() => {
     const counts: Record<string, number> = {
       Todos: videos.length,
     };
+    const canonicalLabels = new Map<string, string>();
 
     // Contagem para 'Vídeos Verticais' (qualquer vídeo com formato vertical ou categoria vertical)
     const verticalCount = videos.filter(
@@ -318,7 +401,12 @@ export default function App() {
     videos.forEach((video) => {
       const cat = video.category?.trim();
       if (cat && !isVerticalCategory(cat)) {
-        counts[cat] = (counts[cat] || 0) + 1;
+        const norm = normalizeCategory(cat);
+        const label = canonicalLabels.get(norm) || cat;
+        if (!canonicalLabels.has(norm)) {
+          canonicalLabels.set(norm, label);
+        }
+        counts[label] = (counts[label] || 0) + 1;
       }
     });
 
@@ -340,17 +428,11 @@ export default function App() {
     }
 
     // Adiciona apenas as categorias reais dos vídeos que possuem contagem > 0
-    const rawCategories: string[] = Array.from(
-      new Set(
-        videos
-          .map((v) => v.category?.trim())
-          .filter((cat): cat is string => Boolean(cat && !isVerticalCategory(cat)))
-      )
-    );
-
-    rawCategories.forEach((cat: string) => {
-      if (!availableCats.includes(cat) && (categoryCounts[cat] || 0) > 0) {
-        availableCats.push(cat);
+    Object.keys(categoryCounts).forEach((cat) => {
+      if (cat !== 'Todos' && cat !== 'Vídeos Verticais' && (categoryCounts[cat] || 0) > 0) {
+        if (!availableCats.some((c) => normalizeCategory(c) === normalizeCategory(cat))) {
+          availableCats.push(cat);
+        }
       }
     });
 
@@ -519,6 +601,9 @@ export default function App() {
 
   // Excluir vídeo com persistência no Firestore
   const handleDeleteVideo = async (id: string) => {
+    if (defaultVideos.some((dv) => dv.id === id)) {
+      addDeletedDefaultId(id);
+    }
     setVideos((prev) => {
       const nextList = prev.filter((v) => v.id !== id);
       try {
