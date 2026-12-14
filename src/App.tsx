@@ -37,10 +37,13 @@ import {
 } from './lib/firebase';
 import { 
   Sparkles, 
-  Sun, 
-  Moon, 
   ArrowUp,
-  X 
+  X,
+  MessageSquare,
+  SlidersHorizontal,
+  ShieldCheck,
+  Film,
+  Award
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 
@@ -675,14 +678,38 @@ export default function App() {
     }
   };
 
+  const cleanWhatsappNumber = profile.whatsapp.replace(/\D/g, '');
+  const heroWhatsappUrl = `https://wa.me/${cleanWhatsappNumber}?text=${encodeURIComponent(
+    'Olá! Vi seu portfólio de edição de vídeo e gostaria de solicitar um orçamento.'
+  )}`;
+
   return (
     <div
-      className={`min-h-screen flex flex-col justify-between transition-colors duration-200 ${
+      className={`relative min-h-screen flex flex-col justify-between transition-colors duration-300 overflow-x-clip ${
         isDark
-          ? 'bg-[#050505] text-[#F5F5F5] selection:bg-white selection:text-black'
-          : 'bg-[#FAFAFA] text-zinc-900 selection:bg-zinc-900 selection:text-white'
+          ? 'bg-[#06080f] text-[#F5F5F5] selection:bg-cyan-400 selection:text-black'
+          : 'bg-[#f6f8fc] text-zinc-900 selection:bg-blue-600 selection:text-white'
       }`}
     >
+      {/* Atmosfera de Estúdio Sutil (Luzes Ambientais VP) */}
+      <div className="pointer-events-none fixed inset-0 overflow-hidden z-0" aria-hidden="true">
+        <div
+          className={`absolute -top-40 -left-32 w-[520px] h-[520px] rounded-full blur-[130px] transition-opacity duration-500 ${
+            isDark ? 'bg-violet-600/20 opacity-90' : 'bg-violet-400/15 opacity-75'
+          }`}
+        />
+        <div
+          className={`absolute -top-24 right-[-120px] w-[520px] h-[520px] rounded-full blur-[140px] transition-opacity duration-500 ${
+            isDark ? 'bg-cyan-500/15 opacity-85' : 'bg-sky-400/15 opacity-75'
+          }`}
+        />
+        <div
+          className={`absolute top-[42%] left-1/2 -translate-x-1/2 w-[640px] h-[360px] rounded-full blur-[160px] transition-opacity duration-500 ${
+            isDark ? 'bg-emerald-500/10 opacity-60' : 'bg-emerald-300/15 opacity-60'
+          }`}
+        />
+      </div>
+
       {/* Cabeçalho Minimalista com suporte a tema e permissões de Admin */}
       <Header
         profile={profile}
@@ -712,11 +739,190 @@ export default function App() {
         }
       />
 
-      {/* Conteúdo Principal com Barra Lateral (Desktop) e Grid de Vídeos Alinhado */}
-      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 w-full flex-1">
-        <div className="flex flex-col lg:flex-row gap-5 lg:gap-6 items-start">
-          {/* BARRA LATERAL (Desktop: Sticky + Rolável quando necessário, Mobile: Escondida) */}
-          <div className="hidden lg:block w-56 shrink-0 sticky top-20 max-h-[calc(100vh-5.5rem)] overflow-y-auto pr-1 overflow-x-hidden rounded-2xl transition-all">
+      {/* Conteúdo Principal */}
+      <main className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 w-full flex-1 space-y-6 sm:space-y-8">
+        {/* HERO SHOWCASE COMPACTO & CHAMATIVO */}
+        <section
+          id="portfolio-hero"
+          className={`relative rounded-3xl border overflow-hidden transition-all duration-300 ${
+            isDark
+              ? 'bg-gradient-to-br from-[#0e1324]/95 via-[#0a0d18]/95 to-[#09151a]/95 border-white/10 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.85)]'
+              : 'bg-gradient-to-br from-white via-[#f8faff] to-[#f1fbf7] border-zinc-200/90 shadow-[0_24px_60px_-22px_rgba(37,99,235,0.16)]'
+          }`}
+        >
+          {/* Glow interno decorativo */}
+          <div
+            className="pointer-events-none absolute -top-24 right-10 w-72 h-72 rounded-full blur-3xl bg-gradient-to-tr from-violet-500/20 via-cyan-400/20 to-emerald-400/20"
+            aria-hidden="true"
+          />
+
+          <div className="relative p-5 sm:p-7 lg:px-9 lg:py-8 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6 lg:gap-8">
+            {/* Esquerda: Identidade, Headline e CTAs */}
+            <div className="space-y-3.5 max-w-2xl">
+              <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono uppercase tracking-widest">
+                <span
+                  className={`font-bold ${
+                    isDark ? 'text-cyan-300' : 'text-blue-700'
+                  }`}
+                >
+                  {profile.role}
+                </span>
+                <span className={isDark ? 'text-white/25' : 'text-zinc-300'}>•</span>
+                <span
+                  className={`${
+                    isDark ? 'text-emerald-300/90' : 'text-emerald-700'
+                  } font-semibold`}
+                >
+                  Premiere Pro & After Effects
+                </span>
+              </div>
+
+              <h1 className="text-2xl sm:text-3xl lg:text-[2.35rem] font-extrabold font-display tracking-tight leading-[1.12] text-balance">
+                <span className={isDark ? 'text-white' : 'text-zinc-900'}>
+                  Edição de vídeo com foco em{' '}
+                </span>
+                <span className="bg-gradient-to-r from-violet-500 via-blue-500 to-emerald-400 bg-clip-text text-transparent">
+                  retenção e ritmo profissional
+                </span>
+              </h1>
+
+              <p
+                className={`text-xs sm:text-sm leading-relaxed max-w-xl ${
+                  isDark ? 'text-white/70' : 'text-zinc-600'
+                }`}
+              >
+                Portfólio oficial de <strong className={isDark ? 'text-white' : 'text-zinc-900'}>{profile.name}</strong> — cortes dinâmicos, sound design imersivo e motion graphics para canais de YouTube, Shorts, Reels e marcas.
+              </p>
+
+              {/* CTAs Principais */}
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setContactReferenceVideo(null);
+                    setIsContactModalOpen(true);
+                  }}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs uppercase tracking-wider font-bold text-white bg-gradient-to-r from-violet-600 via-blue-600 to-cyan-500 hover:from-violet-500 hover:via-blue-500 hover:to-cyan-400 shadow-[0_10px_25px_-6px_rgba(37,99,235,0.55)] hover:shadow-[0_14px_30px_-6px_rgba(6,182,212,0.6)] hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+                >
+                  <Sparkles className="w-4 h-4 fill-current text-white" />
+                  <span>Solicitar Orçamento</span>
+                </button>
+
+                <a
+                  href={heroWhatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs uppercase tracking-wider font-bold border transition-all duration-200 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
+                    isDark
+                      ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35 hover:bg-emerald-500/25'
+                      : 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100 shadow-xs'
+                  }`}
+                >
+                  <MessageSquare className="w-4 h-4 text-emerald-500" />
+                  <span>WhatsApp Direto</span>
+                </a>
+              </div>
+            </div>
+
+            {/* Direita: Estatísticas em Grade Limpa */}
+            <div className="grid grid-cols-3 gap-2.5 sm:gap-3.5 shrink-0 lg:w-[370px]">
+              <div
+                className={`p-3.5 sm:p-4 rounded-2xl border backdrop-blur-md transition-colors ${
+                  isDark
+                    ? 'bg-white/[0.04] border-white/10'
+                    : 'bg-white/85 border-zinc-200/80 shadow-xs'
+                }`}
+              >
+                <div className="flex items-center gap-1.5 mb-1">
+                  <Film className={`w-3.5 h-3.5 ${isDark ? 'text-cyan-400' : 'text-blue-600'}`} />
+                  <span
+                    className={`text-[10px] font-mono uppercase tracking-wider ${
+                      isDark ? 'text-white/50' : 'text-zinc-500'
+                    }`}
+                  >
+                    Projetos
+                  </span>
+                </div>
+                <p
+                  className={`text-xl sm:text-2xl font-extrabold font-display tabular-nums ${
+                    isDark ? 'text-white' : 'text-zinc-900'
+                  }`}
+                >
+                  {videos.length}
+                </p>
+                <p className={`text-[10.5px] mt-0.5 ${isDark ? 'text-white/60' : 'text-zinc-600'}`}>
+                  vídeos publicados
+                </p>
+              </div>
+
+              <div
+                className={`p-3.5 sm:p-4 rounded-2xl border backdrop-blur-md transition-colors ${
+                  isDark
+                    ? 'bg-white/[0.04] border-white/10'
+                    : 'bg-white/85 border-zinc-200/80 shadow-xs'
+                }`}
+              >
+                <div className="flex items-center gap-1.5 mb-1">
+                  <Award className={`w-3.5 h-3.5 ${isDark ? 'text-violet-400' : 'text-violet-600'}`} />
+                  <span
+                    className={`text-[10px] font-mono uppercase tracking-wider ${
+                      isDark ? 'text-white/50' : 'text-zinc-500'
+                    }`}
+                  >
+                    Mercado
+                  </span>
+                </div>
+                <p
+                  className={`text-xl sm:text-2xl font-extrabold font-display tabular-nums ${
+                    isDark ? 'text-white' : 'text-zinc-900'
+                  }`}
+                >
+                  10+
+                </p>
+                <p className={`text-[10.5px] mt-0.5 ${isDark ? 'text-white/60' : 'text-zinc-600'}`}>
+                  anos de edição
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setIsLegalNoticeModalOpen(true)}
+                className={`text-left p-3.5 sm:p-4 rounded-2xl border backdrop-blur-md transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
+                  isDark
+                    ? 'bg-emerald-500/[0.07] border-emerald-500/25 hover:border-emerald-400/50'
+                    : 'bg-emerald-50/75 border-emerald-200/80 hover:border-emerald-300 shadow-xs'
+                }`}
+                title="Ler Termo de Autoria 100% Própria"
+              >
+                <div className="flex items-center gap-1.5 mb-1">
+                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
+                  <span
+                    className={`text-[10px] font-mono uppercase tracking-wider ${
+                      isDark ? 'text-emerald-300/80' : 'text-emerald-700'
+                    }`}
+                  >
+                    Autoria
+                  </span>
+                </div>
+                <p
+                  className={`text-xl sm:text-2xl font-extrabold font-display tabular-nums ${
+                    isDark ? 'text-emerald-300' : 'text-emerald-700'
+                  }`}
+                >
+                  100%
+                </p>
+                <p className={`text-[10.5px] mt-0.5 ${isDark ? 'text-white/65' : 'text-zinc-600'}`}>
+                  edição própria
+                </p>
+              </button>
+            </div>
+          </div>
+        </section>
+
+        {/* Grade Principal: Barra Lateral (Desktop) + Catálogo de Vídeos */}
+        <div className="flex flex-col lg:flex-row gap-6 lg:gap-8 items-start">
+          {/* BARRA LATERAL (Desktop: Sticky + Rolável quando necessário) */}
+          <div className="hidden lg:block w-64 shrink-0 sticky top-24 max-h-[calc(100vh-7rem)] overflow-y-auto pr-1 overflow-x-hidden rounded-3xl transition-all">
             <SidebarFilter
               categories={categories}
               selectedCategory={selectedCategory}
@@ -740,32 +946,40 @@ export default function App() {
           </div>
 
           {/* ÁREA PRINCIPAL DOS VÍDEOS */}
-          <div className="flex-1 w-full min-w-0 space-y-4">
-            {/* Barra rápida de status/filtro ativo em telas menores ou resumo */}
-            <div className="flex items-center justify-between lg:hidden pb-2 border-b border-current/10">
+          <div className="flex-1 w-full min-w-0 space-y-5">
+            {/* Barra rápida de status/filtro ativo em telas menores */}
+            <div
+              className={`flex items-center justify-between lg:hidden p-3 rounded-2xl border ${
+                isDark
+                  ? 'bg-[#0b0e17]/80 border-white/10'
+                  : 'bg-white/90 border-zinc-200 shadow-xs'
+              }`}
+            >
               <button
                 type="button"
                 onClick={() => setIsMobileFiltersOpen(true)}
-                className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full text-xs font-rounded font-semibold border transition-all ${
-                  isDark
-                    ? 'bg-white/5 border-white/10 text-white hover:bg-white/10'
-                    : 'bg-white border-zinc-200 text-zinc-900 shadow-xs'
-                }`}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-rounded font-bold text-white bg-gradient-to-r from-violet-600 via-blue-600 to-cyan-500 shadow-sm"
               >
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-                <span>Menu & Categorias: <strong>{selectedCategory}</strong></span>
+                <SlidersHorizontal className="w-3.5 h-3.5" />
+                <span>
+                  {selectedCategory}
+                  {selectedSubcategory !== 'Todas' ? ` › ${selectedSubcategory}` : ''}
+                </span>
               </button>
 
               <span
-                className={`text-[10px] font-mono ${
-                  isDark ? 'text-white/50' : 'text-zinc-500'
+                className={`text-xs font-mono tabular-nums font-semibold px-3 py-1 rounded-full ${
+                  isDark
+                    ? 'bg-white/[0.06] text-emerald-300 border border-white/10'
+                    : 'bg-zinc-100 text-zinc-700 border border-zinc-200'
                 }`}
               >
-                {filteredAndSortedVideos.length} vídeos
+                {filteredAndSortedVideos.length}{' '}
+                {filteredAndSortedVideos.length === 1 ? 'vídeo' : 'vídeos'}
               </span>
             </div>
 
-            {/* Grid de Vídeos Inteligente e Compacto (Horizontal 16:9 e Vertical 9:16) */}
+            {/* Grid de Vídeos */}
             <VideoGrid
               videos={filteredAndSortedVideos}
               allVideos={videos}
@@ -792,31 +1006,35 @@ export default function App() {
       {/* Drawer Lateral Mobile de Filtros e Categorias */}
       {isMobileFiltersOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex justify-start animate-in fade-in duration-200">
-          {/* Backdrop */}
           <div
-            className={`fixed inset-0 backdrop-blur-xs transition-opacity ${
-              isDark ? 'bg-black/80' : 'bg-black/40'
+            className={`fixed inset-0 backdrop-blur-sm transition-opacity ${
+              isDark ? 'bg-black/80' : 'bg-zinc-950/45'
             }`}
             onClick={() => setIsMobileFiltersOpen(false)}
           />
 
-          {/* Drawer Lateral */}
           <div
-            className={`relative w-80 max-w-[85vw] h-full p-5 flex flex-col justify-between shadow-2xl z-10 overflow-y-auto transition-colors ${
+            className={`relative w-80 max-w-[88vw] h-full p-5 flex flex-col justify-between shadow-2xl z-10 overflow-y-auto transition-colors rounded-r-3xl ${
               isDark
-                ? 'bg-[#0e0e0e] border-r border-white/10 text-white'
-                : 'bg-white border-r border-zinc-200 text-zinc-900'
+                ? 'bg-[#090b12] border-r border-white/10 text-white'
+                : 'bg-[#f8faff] border-r border-zinc-200 text-zinc-900'
             }`}
           >
             <div>
-              <div className="flex items-center justify-between pb-3 mb-4 border-b border-current/10">
-                <span className="font-rounded font-bold text-sm uppercase tracking-wider">
+              <div
+                className={`flex items-center justify-between pb-3.5 mb-4 border-b ${
+                  isDark ? 'border-white/10' : 'border-zinc-200'
+                }`}
+              >
+                <span className="font-display font-bold text-sm uppercase tracking-wider">
                   Menu & Categorias
                 </span>
                 <button
                   onClick={() => setIsMobileFiltersOpen(false)}
-                  className={`p-1.5 rounded-full transition-colors ${
-                    isDark ? 'bg-white/5 text-white/70 hover:text-white' : 'bg-zinc-100 text-zinc-700 hover:text-zinc-950'
+                  className={`p-2 rounded-full transition-colors ${
+                    isDark
+                      ? 'bg-white/5 text-white/70 hover:text-white'
+                      : 'bg-white text-zinc-700 border border-zinc-200 hover:text-zinc-950'
                   }`}
                   aria-label="Fechar filtros"
                 >
@@ -848,18 +1066,18 @@ export default function App() {
               />
             </div>
 
-            <div className="pt-4 mt-6 border-t border-current/10">
+            <div
+              className={`pt-4 mt-6 border-t ${
+                isDark ? 'border-white/10' : 'border-zinc-200'
+              }`}
+            >
               <button
                 type="button"
                 onClick={() => {
                   setIsMobileFiltersOpen(false);
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                 }}
-                className={`w-full py-2.5 rounded-xl text-xs font-rounded font-bold uppercase tracking-wider transition-colors ${
-                  isDark
-                    ? 'bg-white text-black hover:bg-white/90'
-                    : 'bg-zinc-900 text-white hover:bg-zinc-800'
-                }`}
+                className="w-full py-3 rounded-full text-xs font-rounded font-bold uppercase tracking-wider text-white bg-gradient-to-r from-violet-600 via-blue-600 to-cyan-500 shadow-lg shadow-blue-500/25 transition-all"
               >
                 Ver {filteredAndSortedVideos.length} Vídeos
               </button>
@@ -953,19 +1171,16 @@ export default function App() {
         {showScrollTop && (
           <motion.button
             key="scroll-to-top"
-            initial={{ opacity: 0, scale: 0.8, y: 20 }}
+            initial={{ opacity: 0, scale: 0.85, y: 16 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.8, y: 20 }}
+            exit={{ opacity: 0, scale: 0.85, y: 16 }}
             whileHover={{ scale: 1.06 }}
             whileTap={{ scale: 0.95 }}
             onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
             id="floating-scroll-to-top"
-            className={`fixed bottom-6 right-6 z-50 flex items-center justify-center w-11 h-11 rounded-full cursor-pointer transition-colors duration-300 ${
-              theme === 'dark'
-                ? 'bg-zinc-950/95 text-zinc-300 border border-white/10 hover:border-emerald-500 hover:text-white shadow-[0_0_15px_rgba(0,0,0,0.5)]'
-                : 'bg-white/95 text-zinc-700 border border-zinc-200 hover:border-emerald-600 hover:text-zinc-900 shadow-[0_4px_12px_rgba(0,0,0,0.08)]'
-            }`}
+            className="fixed bottom-6 right-6 z-50 flex items-center justify-center w-12 h-12 rounded-full cursor-pointer text-white bg-gradient-to-tr from-violet-600 via-blue-600 to-cyan-500 shadow-[0_12px_28px_-6px_rgba(37,99,235,0.6)] border border-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
             title="Voltar ao Topo"
+            aria-label="Voltar ao Topo"
           >
             <ArrowUp className="w-5 h-5" />
           </motion.button>

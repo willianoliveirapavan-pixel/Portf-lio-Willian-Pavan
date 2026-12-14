@@ -1,14 +1,13 @@
 import React from 'react';
 import { AnimatePresence } from 'motion/react';
-import { 
-  Film, 
-  Gamepad2, 
-  Camera, 
-  Smartphone, 
-  Tv, 
+import {
+  Film,
+  Gamepad2,
+  Camera,
+  Smartphone,
+  Tv,
   Layers,
-  ArrowUpDown,
-  Sparkles
+  Sparkles,
 } from 'lucide-react';
 import { VideoProject, SortOrder, ThemeMode } from '../types';
 import { VideoCard } from './VideoCard';
@@ -36,7 +35,6 @@ export const VideoGrid: React.FC<VideoGridProps> = ({
   onSelectVideo,
   onEditVideo,
   onDeleteVideo,
-  sortOrder,
   onOpenAddModal,
   isLoading = false,
   theme,
@@ -52,49 +50,44 @@ export const VideoGrid: React.FC<VideoGridProps> = ({
     return new Set<string>(sorted.slice(0, 7).map((v) => v.id));
   }, [allVideos, videos]);
 
-  // Função para anexar a flag 'isRecent' aos vídeos
-  const enrichVideoWithRecentFlag = React.useCallback((v: VideoProject): VideoProject => {
-    return {
-      ...v,
-      isRecent: Boolean(v.isRecent) || newestRecentIds.has(v.id)
-    };
-  }, [newestRecentIds]);
+  const enrichVideoWithRecentFlag = React.useCallback(
+    (v: VideoProject): VideoProject => {
+      return {
+        ...v,
+        isRecent: Boolean(v.isRecent) || newestRecentIds.has(v.id),
+      };
+    },
+    [newestRecentIds]
+  );
 
-  // Renderização do Efeito de Esqueleto (Skeleton Screen) durante carregamento
+  // Skeleton Screen durante carregamento
   if (isLoading) {
     const isVerticalOnly =
       selectedCategory.toLowerCase().includes('vertical') ||
       selectedCategory.toLowerCase().includes('reels');
 
     return (
-      <div id="video-portfolio-skeleton" className="space-y-8 animate-in fade-in duration-300">
-        {/* Se estiver visualizando 'Todos', podemos mostrar seções esqueleto */}
+      <div id="video-portfolio-skeleton" className="space-y-10 animate-in fade-in duration-300">
         {selectedCategory === 'Todos' ? (
-          <div className="space-y-10">
-            {/* Seção 1 Esqueleto: Vídeos Longos / Gameplays */}
-            <div className="space-y-4">
+          <div className="space-y-12">
+            <div className="space-y-5">
               <div
-                className={`flex items-center justify-between border-b pb-3 ${
+                className={`flex items-center justify-between border-b pb-3.5 ${
                   isDark ? 'border-white/10' : 'border-zinc-200'
                 }`}
               >
-                <div className="flex items-center gap-2.5">
+                <div className="flex items-center gap-3">
                   <div
-                    className={`w-7 h-7 rounded border animate-pulse ${
+                    className={`w-9 h-9 rounded-2xl border animate-pulse ${
                       isDark ? 'bg-white/10 border-white/10' : 'bg-zinc-200 border-zinc-300'
                     }`}
                   />
                   <div
-                    className={`h-5 w-36 rounded animate-pulse ${
+                    className={`h-6 w-40 rounded-lg animate-pulse ${
                       isDark ? 'bg-white/10' : 'bg-zinc-200'
                     }`}
                   />
                 </div>
-                <div
-                  className={`h-3 w-28 rounded animate-pulse ${
-                    isDark ? 'bg-white/5' : 'bg-zinc-100'
-                  }`}
-                />
               </div>
               <div className="grid grid-cols-12 grid-flow-row-dense gap-5 sm:gap-6">
                 <VideoCardSkeleton theme={theme} isVertical={false} />
@@ -103,21 +96,20 @@ export const VideoGrid: React.FC<VideoGridProps> = ({
               </div>
             </div>
 
-            {/* Seção 2 Esqueleto: Vídeos Verticais */}
-            <div className="space-y-4">
+            <div className="space-y-5">
               <div
-                className={`flex items-center justify-between border-b pb-3 ${
+                className={`flex items-center justify-between border-b pb-3.5 ${
                   isDark ? 'border-white/10' : 'border-zinc-200'
                 }`}
               >
-                <div className="flex items-center gap-2.5">
+                <div className="flex items-center gap-3">
                   <div
-                    className={`w-7 h-7 rounded border animate-pulse ${
+                    className={`w-9 h-9 rounded-2xl border animate-pulse ${
                       isDark ? 'bg-white/10 border-white/10' : 'bg-zinc-200 border-zinc-300'
                     }`}
                   />
                   <div
-                    className={`h-5 w-36 rounded animate-pulse ${
+                    className={`h-6 w-40 rounded-lg animate-pulse ${
                       isDark ? 'bg-white/10' : 'bg-zinc-200'
                     }`}
                   />
@@ -132,14 +124,9 @@ export const VideoGrid: React.FC<VideoGridProps> = ({
             </div>
           </div>
         ) : (
-          /* Grid Regular Esqueleto */
           <div className="grid grid-cols-12 grid-flow-row-dense gap-5 sm:gap-6">
             {Array.from({ length: isVerticalOnly ? 8 : 6 }).map((_, idx) => (
-              <VideoCardSkeleton
-                key={idx}
-                theme={theme}
-                isVertical={isVerticalOnly}
-              />
+              <VideoCardSkeleton key={idx} theme={theme} isVertical={isVerticalOnly} />
             ))}
           </div>
         )}
@@ -147,35 +134,35 @@ export const VideoGrid: React.FC<VideoGridProps> = ({
     );
   }
 
-  // Se não houver vídeos com os filtros atuais
+  // Estado vazio
   if (videos.length === 0) {
     return (
       <div
         id="empty-videos-state"
-        className={`w-full py-20 px-6 flex flex-col items-center justify-center text-center border border-dashed rounded-2xl my-8 transition-colors ${
+        className={`w-full py-20 px-6 flex flex-col items-center justify-center text-center border border-dashed rounded-3xl my-6 transition-colors ${
           isDark
-            ? 'bg-white/5 border-white/10'
-            : 'bg-zinc-50 border-zinc-300'
+            ? 'bg-[#0b0e17]/70 border-white/15'
+            : 'bg-white/80 border-zinc-300 shadow-sm'
         }`}
       >
         <div
-          className={`w-14 h-14 rounded-full flex items-center justify-center mb-4 border ${
+          className={`w-16 h-16 rounded-2xl flex items-center justify-center mb-4 border ${
             isDark
-              ? 'bg-white/10 text-white/80 border-white/10'
-              : 'bg-zinc-200 text-zinc-800 border-zinc-300'
+              ? 'bg-gradient-to-br from-violet-500/20 to-cyan-500/20 text-cyan-300 border-white/10'
+              : 'bg-gradient-to-br from-violet-100 to-sky-100 text-blue-700 border-blue-200/70'
           }`}
         >
           <Film className="w-7 h-7" />
         </div>
         <h3
-          className={`text-base font-bold uppercase tracking-wider font-['Outfit',sans-serif] ${
+          className={`text-lg font-extrabold uppercase tracking-tight font-display ${
             isDark ? 'text-white' : 'text-zinc-900'
           }`}
         >
           Catálogo Pronto para Seus Vídeos
         </h3>
         <p
-          className={`text-xs max-w-md mt-2 leading-relaxed font-sans ${
+          className={`text-sm max-w-md mt-2 leading-relaxed ${
             isDark ? 'text-white/60' : 'text-zinc-600'
           }`}
         >
@@ -187,17 +174,9 @@ export const VideoGrid: React.FC<VideoGridProps> = ({
         {isAdmin && (
           <button
             onClick={onOpenAddModal}
-            className={`mt-6 inline-flex items-center gap-2 px-6 py-3 rounded-md text-xs uppercase tracking-widest font-mono font-bold transition-all shadow-md hover:scale-105 active:scale-95 ${
-              isDark
-                ? 'bg-white text-black hover:bg-white/90'
-                : 'bg-zinc-900 text-white hover:bg-black'
-            }`}
+            className="mt-6 inline-flex items-center gap-2 px-6 py-3 rounded-full text-xs uppercase tracking-widest font-mono font-bold text-white bg-gradient-to-r from-violet-600 via-blue-600 to-cyan-500 shadow-lg shadow-blue-500/25 hover:scale-105 active:scale-95 transition-all"
           >
-            <Sparkles
-              className={`w-4 h-4 fill-current ${
-                isDark ? 'text-black' : 'text-white'
-              }`}
-            />
+            <Sparkles className="w-4 h-4 fill-current text-white" />
             <span>Adicionar Meu Primeiro Vídeo</span>
           </button>
         )}
@@ -205,7 +184,6 @@ export const VideoGrid: React.FC<VideoGridProps> = ({
     );
   }
 
-  // Se o usuário selecionou 'Todos', organizamos e separamos por categorias ordenadas cronologicamente
   const shouldGroupByCategories = selectedCategory === 'Todos';
 
   const normCat = (cat: string) =>
@@ -215,7 +193,6 @@ export const VideoGrid: React.FC<VideoGridProps> = ({
       .replace(/[\u0300-\u036f]/g, '')
       .trim();
 
-  // Obter categorias únicas presentes nos vídeos filtrados (agrupando variações de maiúsculas/minúsculas)
   const distinctCategories: string[] = [];
   const seenNormCats = new Set<string>();
   videos.forEach((v) => {
@@ -229,7 +206,7 @@ export const VideoGrid: React.FC<VideoGridProps> = ({
   });
 
   const getCategoryIcon = (cat: string) => {
-    const iconClass = `w-4 h-4 ${isDark ? 'text-white/80' : 'text-zinc-700'}`;
+    const iconClass = `w-4 h-4 ${isDark ? 'text-cyan-300' : 'text-blue-600'}`;
     switch (cat.toLowerCase()) {
       case 'gameplays':
         return <Gamepad2 className={iconClass} />;
@@ -252,12 +229,16 @@ export const VideoGrid: React.FC<VideoGridProps> = ({
 
   if (shouldGroupByCategories && distinctCategories.length > 1) {
     return (
-      <div id="video-portfolio-sections" className="space-y-12">
+      <div id="video-portfolio-sections" className="space-y-12 sm:space-y-14">
         {distinctCategories.map((category) => {
-          const categoryVideos = videos.filter((v) => normCat(v.category || '') === normCat(category));
+          const categoryVideos = videos.filter(
+            (v) => normCat(v.category || '') === normCat(category)
+          );
           if (categoryVideos.length === 0) return null;
 
-          const enrichedCategoryVideos: VideoProject[] = categoryVideos.map(enrichVideoWithRecentFlag);
+          const enrichedCategoryVideos: VideoProject[] = categoryVideos.map(
+            enrichVideoWithRecentFlag
+          );
 
           return (
             <section
@@ -265,41 +246,53 @@ export const VideoGrid: React.FC<VideoGridProps> = ({
               id={`section-category-${category.toLowerCase().replace(/\s+/g, '-')}`}
               className="space-y-6"
             >
-              {/* Cabeçalho da Categoria */}
+              {/* Cabeçalho da Categoria Estilizado */}
               <div
-                className={`flex items-center justify-between border-b pb-3 ${
-                  isDark ? 'border-white/10' : 'border-zinc-200'
+                className={`relative flex items-center justify-between gap-4 pb-4 border-b ${
+                  isDark ? 'border-white/10' : 'border-zinc-200/90'
                 }`}
               >
-                <div className="flex items-center gap-2.5">
+                <div className="flex items-center gap-3 min-w-0">
                   <span
-                    className={`p-1.5 rounded-xl border ${
+                    className={`w-9 h-9 rounded-2xl border flex items-center justify-center shrink-0 shadow-xs ${
                       isDark
-                        ? 'bg-white/5 border-white/10'
-                        : 'bg-zinc-100 border-zinc-200'
+                        ? 'bg-gradient-to-br from-violet-500/20 via-blue-500/15 to-cyan-500/20 border-white/15'
+                        : 'bg-gradient-to-br from-violet-50 via-sky-50 to-emerald-50 border-blue-200/70'
                     }`}
                   >
                     {getCategoryIcon(category)}
                   </span>
-                  <h2
-                    className={`text-sm sm:text-base font-bold uppercase tracking-wider font-rounded ${
-                      isDark ? 'text-white' : 'text-zinc-900'
-                    }`}
-                  >
-                    {category}
-                  </h2>
+
+                  <div className="min-w-0">
+                    <h2
+                      className={`text-base sm:text-xl font-extrabold uppercase tracking-tight font-display truncate ${
+                        isDark
+                          ? 'bg-gradient-to-r from-white via-white to-cyan-200 bg-clip-text text-transparent'
+                          : 'bg-gradient-to-r from-zinc-900 via-blue-900 to-violet-800 bg-clip-text text-transparent'
+                      }`}
+                    >
+                      {category}
+                    </h2>
+                  </div>
+
                   <span
-                    className={`text-xs font-mono ${
-                      isDark ? 'text-white/40' : 'text-zinc-500'
+                    className={`inline-flex items-center px-3 py-1 rounded-full text-[11px] font-mono tabular-nums font-bold border shrink-0 ${
+                      isDark
+                        ? 'bg-white/[0.06] text-emerald-300 border-emerald-500/25'
+                        : 'bg-emerald-50 text-emerald-800 border-emerald-200'
                     }`}
                   >
-                    ({categoryVideos.length})
+                    {categoryVideos.length}{' '}
+                    {categoryVideos.length === 1 ? 'vídeo' : 'vídeos'}
                   </span>
                 </div>
+
+                {/* Linha decorativa em gradiente */}
+                <div className="hidden sm:block h-1 w-20 rounded-full bg-gradient-to-r from-violet-500 via-blue-500 to-emerald-400 opacity-75 shrink-0" />
               </div>
 
-              {/* Grid Inteligente Unificado com Fluxo Denso (12 colunas) */}
-              <div className="grid grid-cols-12 grid-flow-row-dense gap-3.5 sm:gap-4 lg:gap-5">
+              {/* Grid Inteligente Unificado (12 colunas) */}
+              <div className="grid grid-cols-12 grid-flow-row-dense gap-5 sm:gap-6">
                 <AnimatePresence mode="popLayout">
                   {enrichedCategoryVideos.map((video, idx) => (
                     <VideoCard
@@ -321,13 +314,52 @@ export const VideoGrid: React.FC<VideoGridProps> = ({
     );
   }
 
-  // Quando visualizando uma categoria específica ou busca
+  // Visualizando uma categoria específica ou busca
   const displayedVideos: VideoProject[] = videos.map(enrichVideoWithRecentFlag);
 
   return (
-    <div id="video-portfolio-grid" className="w-full">
-      {/* Grid Inteligente Compacto e Alinhado */}
-      <div className="grid grid-cols-12 grid-flow-row-dense gap-3.5 sm:gap-4 lg:gap-5">
+    <div id="video-portfolio-grid" className="w-full space-y-6">
+      {selectedCategory !== 'Todos' && (
+        <div
+          className={`flex items-center justify-between gap-4 pb-4 border-b ${
+            isDark ? 'border-white/10' : 'border-zinc-200/90'
+          }`}
+        >
+          <div className="flex items-center gap-3 min-w-0">
+            <span
+              className={`w-9 h-9 rounded-2xl border flex items-center justify-center shrink-0 ${
+                isDark
+                  ? 'bg-gradient-to-br from-violet-500/20 via-blue-500/15 to-cyan-500/20 border-white/15'
+                  : 'bg-gradient-to-br from-violet-50 via-sky-50 to-emerald-50 border-blue-200/70'
+              }`}
+            >
+              {getCategoryIcon(selectedCategory)}
+            </span>
+            <h2
+              className={`text-base sm:text-xl font-extrabold uppercase tracking-tight font-display truncate ${
+                isDark
+                  ? 'bg-gradient-to-r from-white via-white to-cyan-200 bg-clip-text text-transparent'
+                  : 'bg-gradient-to-r from-zinc-900 via-blue-900 to-violet-800 bg-clip-text text-transparent'
+              }`}
+            >
+              {selectedCategory}
+            </h2>
+            <span
+              className={`inline-flex items-center px-3 py-1 rounded-full text-[11px] font-mono tabular-nums font-bold border shrink-0 ${
+                isDark
+                  ? 'bg-white/[0.06] text-emerald-300 border-emerald-500/25'
+                  : 'bg-emerald-50 text-emerald-800 border-emerald-200'
+              }`}
+            >
+              {displayedVideos.length}{' '}
+              {displayedVideos.length === 1 ? 'vídeo' : 'vídeos'}
+            </span>
+          </div>
+          <div className="hidden sm:block h-1 w-20 rounded-full bg-gradient-to-r from-violet-500 via-blue-500 to-emerald-400 opacity-75 shrink-0" />
+        </div>
+      )}
+
+      <div className="grid grid-cols-12 grid-flow-row-dense gap-5 sm:gap-6">
         <AnimatePresence mode="popLayout">
           {displayedVideos.map((video, idx) => (
             <VideoCard
