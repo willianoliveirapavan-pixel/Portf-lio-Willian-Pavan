@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { EditorProfile, ThemeMode } from '../types';
 import { BrandLogo } from './BrandLogo';
+import { buildSafeWhatsAppUrl } from '../utils/securityUtils';
 
 interface FooterProps {
   profile: EditorProfile;
@@ -32,7 +33,10 @@ export const Footer: React.FC<FooterProps> = ({
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const cleanWhatsappNumber = profile.whatsapp.replace(/\D/g, '');
+  const whatsappUrl = buildSafeWhatsAppUrl(
+    profile.whatsapp,
+    'Olá! Vi seu portfólio de edição de vídeo e gostaria de solicitar um orçamento.'
+  );
 
   return (
     <footer
@@ -120,9 +124,7 @@ export const Footer: React.FC<FooterProps> = ({
             </p>
             <div className="flex flex-wrap gap-2.5 pt-1 justify-center md:justify-end w-full sm:w-auto">
               <a
-                href={`https://wa.me/${cleanWhatsappNumber}?text=${encodeURIComponent(
-                  'Olá! Vi seu portfólio de edição de vídeo e gostaria de solicitar um orçamento.'
-                )}`}
+                href={whatsappUrl}
                 target="_blank"
                 rel="noopener noreferrer"
                 className={`min-h-[44px] px-5 py-2.5 text-xs uppercase tracking-wider font-mono font-bold transition-all rounded-full flex items-center justify-center gap-2 border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${

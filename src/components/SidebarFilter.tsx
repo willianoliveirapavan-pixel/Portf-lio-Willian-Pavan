@@ -230,6 +230,7 @@ export const SidebarFilter: React.FC<SidebarFilterProps> = ({
           <input
             ref={searchInputRef}
             type="text"
+            maxLength={100}
             placeholder="Título, canal, jogo..."
             value={searchQuery || ''}
             onFocus={() => setIsSearchFocused(true)}

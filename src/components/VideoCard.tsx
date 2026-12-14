@@ -19,6 +19,7 @@ import {
   captureVideoFrame,
   capturedFrameCache,
 } from '../utils/videoUtils';
+import { sanitizeThumbnailUrl } from '../utils/securityUtils';
 
 interface VideoCardProps {
   video: VideoProject;
@@ -76,11 +77,13 @@ const VideoCardComponent: React.FC<VideoCardProps> = ({
     if (!video.thumbnailUrl && !youtubeId && (video.videoUrl || video.embedUrl)) {
       const srcToCapture = video.videoUrl || video.embedUrl;
       if (capturedFrameCache.has(srcToCapture)) {
-        setThumbSrc(capturedFrameCache.get(srcToCapture)!);
+        const safeCached = sanitizeThumbnailUrl(capturedFrameCache.get(srcToCapture));
+        if (safeCached) setThumbSrc(safeCached);
       } else {
         captureVideoFrame(srcToCapture, 1.5)
           .then((captured) => {
-            if (captured) setThumbSrc(captured);
+            const safeCaptured = sanitizeThumbnailUrl(captured);
+            if (safeCaptured) setThumbSrc(safeCaptured);
           })
           .catch(() => {});
       }
@@ -97,7 +100,8 @@ const VideoCardComponent: React.FC<VideoCardProps> = ({
     } else if (imgErrorCount === 2 && (video.videoUrl || video.embedUrl)) {
       captureVideoFrame(video.videoUrl || video.embedUrl, 1.0)
         .then((frame) => {
-          setThumbSrc(frame);
+          const safeFrame = sanitizeThumbnailUrl(frame);
+          setThumbSrc(safeFrame || getFallbackCover(video.category, video.format));
           setImgErrorCount(3);
         })
         .catch(() => {

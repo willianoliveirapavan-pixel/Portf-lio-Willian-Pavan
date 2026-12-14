@@ -7,10 +7,10 @@ import {
   FolderCheck, 
   AlertCircle, 
   CheckCircle2,
-  Lock,
-  Mail
+  Lock
 } from 'lucide-react';
 import { EditorProfile, ThemeMode } from '../types';
+import { buildSafeWhatsAppUrl } from '../utils/securityUtils';
 
 interface LegalNoticeModalProps {
   isOpen: boolean;
@@ -28,7 +28,10 @@ export const LegalNoticeModal: React.FC<LegalNoticeModalProps> = ({
   if (!isOpen) return null;
   const isDark = theme === 'dark';
 
-  const cleanWhatsapp = profile.whatsapp.replace(/\D/g, '');
+  const whatsappUrl = buildSafeWhatsAppUrl(
+    profile.whatsapp,
+    'Olá Willian! Vi seu aviso legal de autoria no portfólio e gostaria de falar sobre um projeto.'
+  );
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
@@ -263,9 +266,7 @@ export const LegalNoticeModal: React.FC<LegalNoticeModalProps> = ({
 
           <div className="flex items-center gap-2 w-full sm:w-auto">
             <a
-              href={`https://wa.me/${cleanWhatsapp}?text=${encodeURIComponent(
-                'Olá Willian! Vi seu aviso legal de autoria no portfólio e gostaria de falar sobre um projeto.'
-              )}`}
+              href={whatsappUrl}
               target="_blank"
               rel="noopener noreferrer"
               className={`flex-1 sm:flex-initial px-5 py-2.5 text-xs uppercase tracking-widest font-mono font-bold rounded-full flex items-center justify-center gap-1.5 transition-all shadow-xs ${

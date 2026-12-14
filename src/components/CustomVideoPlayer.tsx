@@ -10,7 +10,13 @@ import {
   Settings
 } from 'lucide-react';
 import { VideoProject, ThemeMode } from '../types';
-import { extractYouTubeId, getFallbackCover } from '../utils/videoUtils';
+import { extractYouTubeId, extractDriveId, getFallbackCover } from '../utils/videoUtils';
+import {
+  YOUTUBE_POSTMESSAGE_ORIGINS,
+  sanitizeEmbedUrl,
+  sanitizeMediaSourceUrl,
+  sanitizeThumbnailUrl,
+} from '../utils/securityUtils';
 
 interface CustomVideoPlayerProps {
   video: VideoProject;
@@ -106,7 +112,7 @@ export const CustomVideoPlayer: React.FC<CustomVideoPlayerProps> = ({
     return `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
   };
 
-  // Enviar comando para iframe do YouTube via postMessage
+  // Enviar comando para iframe do YouTube via postMessage com origin explícita
   const sendYouTubeCommand = useCallback((func: string, args: any[] = []) => {
     if (iframeRef.current && iframeRef.current.contentWindow) {
       iframeRef.current.contentWindow.postMessage(
@@ -115,7 +121,7 @@ export const CustomVideoPlayer: React.FC<CustomVideoPlayerProps> = ({
           func: func,
           args: args,
         }),
-        '*'
+        'https://www.youtube-nocookie.com'
       );
     }
   }, []);
@@ -334,23 +340,30 @@ export const CustomVideoPlayer: React.FC<CustomVideoPlayerProps> = ({
     }
   };
 
-  // Listener para eventos do YouTube
+  // Listener para eventos do YouTube (com validação estrita de origin e fonte)
   useEffect(() => {
     const handleMessage = (event: MessageEvent) => {
+      if (!YOUTUBE_POSTMESSAGE_ORIGINS.has(event.origin)) {
+        return;
+      }
+      if (iframeRef.current?.contentWindow && event.source !== iframeRef.current.contentWindow) {
+        return;
+      }
+
       try {
-        if (typeof event.data === 'string') {
+        if (typeof event.data === 'string' && event.data.length <= 16384) {
           const data = JSON.parse(event.data);
-          if (data.event === 'infoDelivery' && data.info) {
-            if (typeof data.info.currentTime === 'number') {
+          if (data && data.event === 'infoDelivery' && data.info && typeof data.info === 'object') {
+            if (typeof data.info.currentTime === 'number' && Number.isFinite(data.info.currentTime) && data.info.currentTime >= 0) {
               setCurrentTime(data.info.currentTime);
             }
-            if (typeof data.info.duration === 'number' && data.info.duration > 0) {
+            if (typeof data.info.duration === 'number' && Number.isFinite(data.info.duration) && data.info.duration > 0) {
               setDuration(data.info.duration);
             }
             if (typeof data.info.playerState === 'number') {
               // 1 = playing, 2 = paused, 0 = ended
               setIsPlaying(data.info.playerState === 1);
-              
+
               // Se o vídeo terminou (estado 0), restauramos a capa original e resetamos
               if (data.info.playerState === 0) {
                 setShowPoster(true);
@@ -427,25 +440,25 @@ export const CustomVideoPlayer: React.FC<CustomVideoPlayerProps> = ({
   // Helper para converter URL compartilhável do Google Drive no formato compatível com iframes (/preview)
   const getDriveEmbedUrl = (url?: string): string => {
     if (!url) return '';
-    const match = url.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
-    if (match && match[1]) {
-      return `https://drive.google.com/file/d/${match[1]}/preview`;
+    const driveId = extractDriveId(url);
+    if (driveId) {
+      return `https://drive.google.com/file/d/${driveId}/preview`;
     }
-    const idParamMatch = url.match(/[?&]id=([a-zA-Z0-9_-]+)/);
-    if (idParamMatch && idParamMatch[1]) {
-      return `https://drive.google.com/file/d/${idParamMatch[1]}/preview`;
-    }
-    return url;
+    return sanitizeEmbedUrl(url) || '';
   };
 
   // Construção de URL limpa do YouTube ou Vimeo sem controles nativos, qualidade máxima, sem logos ou menus
-  const embedSourceUrl = isYouTube && youtubeId
+  const rawEmbedSourceUrl = isYouTube && youtubeId
     ? `https://www.youtube-nocookie.com/embed/${youtubeId}?enablejsapi=1&controls=0&modestbranding=1&rel=0&iv_load_policy=3&playsinline=1&fs=0&showinfo=0&disablekb=1&cc_load_policy=0&cc_lang_pref=off&hl=pt-BR&autoplay=1&origin=${typeof window !== 'undefined' ? encodeURIComponent(window.location.origin) : ''}${getQualityQueryParam()}`
     : isVimeo && vimeoId
     ? `https://player.vimeo.com/video/${vimeoId}?autoplay=1&background=1&controls=0&muted=0&responsive=1${getQualityQueryParam()}`
     : isDrive
     ? getDriveEmbedUrl(video.embedUrl || video.videoUrl)
     : video.embedUrl || video.videoUrl;
+
+  const embedSourceUrl = sanitizeEmbedUrl(rawEmbedSourceUrl) || '';
+  const safeMediaSourceUrl = sanitizeMediaSourceUrl(video.embedUrl || video.videoUrl) || '';
+  const safePosterUrl = sanitizeThumbnailUrl(video.thumbnailUrl) || getFallbackCover(video.category, video.format);
 
   const handleQualityChange = (quality: 'auto' | '1080p' | '720p' | '480p') => {
     if (quality === selectedQuality) return;
@@ -501,7 +514,7 @@ export const CustomVideoPlayer: React.FC<CustomVideoPlayerProps> = ({
               {/* Imagem de Capa do Vídeo */}
               {(video.thumbnailUrl || !useDirectFramePoster) && (
                 <img
-                  src={video.thumbnailUrl || getFallbackCover(video.category, video.format)}
+                  src={safePosterUrl}
                   alt={video.title}
                   className="absolute inset-0 w-full h-full object-cover opacity-80 transition-transform duration-700 group-hover/player:scale-103"
                   referrerPolicy="no-referrer"
@@ -530,8 +543,8 @@ export const CustomVideoPlayer: React.FC<CustomVideoPlayerProps> = ({
             </div>
           )}
 
-          {/* Iframe: Só carrega se hasStarted for true */}
-          {hasStarted && (
+          {/* Iframe: Só carrega se hasStarted for true e a URL for confiável */}
+          {hasStarted && embedSourceUrl ? (
             <>
               {/* Camada Transparente de Clique no Meio para Play/Pause */}
               {!isDrive && (
@@ -545,13 +558,14 @@ export const CustomVideoPlayer: React.FC<CustomVideoPlayerProps> = ({
               <iframe
                 ref={iframeRef}
                 src={embedSourceUrl}
-                title="player"
+                title={video.title ? `Player: ${video.title}` : 'Player de vídeo'}
+                referrerPolicy="strict-origin-when-cross-origin"
                 className={`absolute border-0 origin-center ${
                   isYouTube 
                     ? "w-[102%] h-[116%] left-[-1%] top-[-8%] pointer-events-none" 
                     : "w-full h-full left-0 top-0 pointer-events-auto"
                 }`}
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                allow="autoplay; encrypted-media; picture-in-picture"
                 allowFullScreen
                 loading="eager"
                 onLoad={() => {
@@ -571,11 +585,18 @@ export const CustomVideoPlayer: React.FC<CustomVideoPlayerProps> = ({
                 }}
               />
             </>
-          )}
+          ) : hasStarted ? (
+            <div className="absolute inset-0 flex flex-col items-center justify-center bg-zinc-950 p-6 text-center z-15">
+              <VideoOff className="w-8 h-8 text-zinc-600 mb-3" />
+              <p className="text-xs font-mono text-zinc-500 max-w-xs leading-relaxed">
+                Fonte de vídeo inválida ou não suportada para reprodução incorporada.
+              </p>
+            </div>
+          ) : null}
         </div>
       ) : (
         <div className="relative w-full h-full bg-black flex items-center justify-center">
-          {hasError ? (
+          {hasError || !safeMediaSourceUrl ? (
             <div className="absolute inset-0 flex flex-col items-center justify-center bg-zinc-950 p-6 text-center z-15">
               <VideoOff className="w-8 h-8 text-zinc-600 mb-3" />
               <p className="text-xs font-mono text-zinc-500 max-w-xs leading-relaxed">
@@ -585,8 +606,8 @@ export const CustomVideoPlayer: React.FC<CustomVideoPlayerProps> = ({
           ) : (
             <video
               ref={videoElementRef}
-              src={video.embedUrl || video.videoUrl}
-              poster={video.thumbnailUrl || (useDirectFramePoster ? undefined : getFallbackCover(video.category, video.format))}
+              src={safeMediaSourceUrl}
+              poster={sanitizeThumbnailUrl(video.thumbnailUrl) || (useDirectFramePoster ? undefined : getFallbackCover(video.category, video.format))}
               preload="auto"
               autoPlay={autoPlay}
               playsInline
@@ -597,7 +618,6 @@ export const CustomVideoPlayer: React.FC<CustomVideoPlayerProps> = ({
               onDragStart={(e) => e.preventDefault()}
               className="w-full h-full object-contain select-none"
               onError={() => {
-                console.log("Ignored unhandled media loading error; showing customized fallback error element.");
                 setHasError(true);
               }}
               onLoadedMetadata={() => {

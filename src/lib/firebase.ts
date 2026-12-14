@@ -13,10 +13,17 @@ import {
   persistentLocalCache,
   persistentMultipleTabManager
 } from 'firebase/firestore';
-import { getAuth, signInAnonymously } from 'firebase/auth';
+import { getAuth } from 'firebase/auth';
 import firebaseConfig from '../../firebase-applet-config.json';
 import { VideoProject } from '../types';
 import { isVideoFrom2025OrNewer } from '../utils/dateUtils';
+import {
+  sanitizeEmbedUrl,
+  sanitizeMediaSourceUrl,
+  sanitizePlainText,
+  sanitizeThumbnailUrl,
+  sanitizeVideoExternalUrl,
+} from '../utils/securityUtils';
 
 // Inicialização segura do app Firebase
 const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApps()[0];
@@ -59,12 +66,9 @@ export interface FirestoreErrorInfo {
   error: string;
   operationType: OperationType;
   path: string | null;
-  authInfo: {
-    userId?: string | null;
-    email?: string | null;
-    emailVerified?: boolean | null;
-    isAnonymous?: boolean | null;
-    tenantId?: string | null;
+  authState: {
+    isAuthenticated: boolean;
+    isAnonymous: boolean | null;
   };
 }
 
@@ -75,12 +79,9 @@ export function handleFirestoreError(
 ): void {
   const errInfo: FirestoreErrorInfo = {
     error: error instanceof Error ? error.message : String(error),
-    authInfo: {
-      userId: auth.currentUser?.uid || null,
-      email: auth.currentUser?.email || null,
-      emailVerified: auth.currentUser?.emailVerified || null,
-      isAnonymous: auth.currentUser?.isAnonymous || null,
-      tenantId: auth.currentUser?.tenantId || null,
+    authState: {
+      isAuthenticated: Boolean(auth.currentUser),
+      isAnonymous: auth.currentUser?.isAnonymous ?? null,
     },
     operationType,
     path,
@@ -111,6 +112,31 @@ if (typeof window !== 'undefined') {
 /**
  * Remove recursivamente propriedades undefined e sanitiza objetos para salvar no Firestore.
  */
+export function sanitizeVideoRecord(video: VideoProject): VideoProject {
+  const safeVideoUrl =
+    sanitizeVideoExternalUrl(video.videoUrl) ||
+    sanitizeMediaSourceUrl(video.videoUrl) ||
+    '';
+  const safeEmbedUrl =
+    sanitizeEmbedUrl(video.embedUrl) ||
+    sanitizeMediaSourceUrl(video.embedUrl) ||
+    '';
+  const safeThumbUrl = sanitizeThumbnailUrl(video.thumbnailUrl) || '';
+
+  return {
+    ...video,
+    title: sanitizePlainText(video.title, 180),
+    category: sanitizePlainText(video.category, 60),
+    subcategory: video.subcategory ? sanitizePlainText(video.subcategory, 60) : undefined,
+    clientName: video.clientName ? sanitizePlainText(video.clientName, 80) : undefined,
+    duration: video.duration ? sanitizePlainText(video.duration, 20) : undefined,
+    description: video.description ? sanitizePlainText(video.description, 1500) : undefined,
+    videoUrl: safeVideoUrl,
+    embedUrl: safeEmbedUrl,
+    thumbnailUrl: safeThumbUrl,
+  };
+}
+
 export function sanitizeForFirestore<T extends Record<string, any>>(obj: T): Record<string, any> {
   const result: Record<string, any> = {};
   for (const key of Object.keys(obj)) {
@@ -148,10 +174,10 @@ export function subscribeToVideos(
         const legacyIds: string[] = [];
         snapshot.forEach((docSnapshot) => {
           const data = docSnapshot.data() as VideoProject;
-          const item: VideoProject = {
+          const item: VideoProject = sanitizeVideoRecord({
             ...data,
             id: docSnapshot.id,
-          };
+          });
           if (isVideoFrom2025OrNewer(item)) {
             list.push(item);
           } else {
@@ -166,7 +192,7 @@ export function subscribeToVideos(
         } else {
           // Se o banco estiver completamente vazio, semeia os vídeos padrão e repassa imediatamente para a UI
           import('../data/defaultVideos').then(({ defaultVideos }) => {
-            const validDefaults = defaultVideos.filter(isVideoFrom2025OrNewer);
+            const validDefaults = defaultVideos.filter(isVideoFrom2025OrNewer).map(sanitizeVideoRecord);
             callback(validDefaults);
             const promises = validDefaults.map((video) => {
               const videoId = video.id;
@@ -179,15 +205,10 @@ export function subscribeToVideos(
               return setDoc(videoRef, dataToSave, { merge: true });
             });
             Promise.all(promises)
-              .then(() => {
-                console.log('[Firestore] Banco semeado com sucesso.');
-              })
-              .catch((err) => {
-                console.warn('Aviso ao semear vídeos padrão no Firestore:', err);
+              .catch(() => {
+                // Seed opcional em modo leitura/offline
               });
-          }).catch((err) => {
-            console.error('Erro ao importar defaultVideos:', err);
-          });
+          }).catch(() => {});
         }
       },
       (error) => {
@@ -217,10 +238,11 @@ export function subscribeToVideos(
  * Salva ou atualiza um vídeo no Firestore
  */
 export async function saveVideoToFirestore(video: VideoProject): Promise<void> {
-  const videoId = video.id || `vid-${Date.now()}`;
+  const sanitized = sanitizeVideoRecord(video);
+  const videoId = sanitized.id || `vid-${Date.now()}`;
   const videoRef = doc(db, VIDEOS_COLLECTION, videoId);
   const dataToSave = sanitizeForFirestore({
-    ...video,
+    ...sanitized,
     id: videoId,
     updatedAt: new Date().toISOString(),
   });

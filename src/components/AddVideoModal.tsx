@@ -12,11 +12,9 @@ import {
   CheckCircle2,
   FolderTree,
   Camera,
-  Image as ImageIcon,
   Upload,
   FileVideo,
   AlertCircle,
-  Database,
   Clock
 } from 'lucide-react';
 import { VideoProject, VideoFormat, ThemeMode } from '../types';
@@ -28,9 +26,14 @@ import {
   getGuaranteedThumbnail,
   extractYouTubeId,
   fetchFullVideoMetadata,
-  fetchExactVideoDuration,
-  formatSecondsToDuration
+  fetchExactVideoDuration
 } from '../utils/videoUtils';
+import {
+  sanitizeMediaSourceUrl,
+  sanitizePlainText,
+  sanitizeThumbnailUrl,
+  sanitizeVideoExternalUrl,
+} from '../utils/securityUtils';
 
 interface AddVideoModalProps {
   isOpen: boolean;
@@ -87,6 +90,7 @@ export const AddVideoModal: React.FC<AddVideoModalProps> = ({
   const [captureStatus, setCaptureStatus] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [successMsg, setSuccessMsg] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
 
   if (!isOpen) return null;
   const isDark = theme === 'dark';
@@ -264,44 +268,68 @@ export const AddVideoModal: React.FC<AddVideoModalProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title.trim() || isSubmitting) return;
+    setFormError(null);
+    const cleanTitle = sanitizePlainText(title, 180);
+    if (!cleanTitle || isSubmitting) return;
+
+    const rawVideoUrl = sanitizePlainText(videoUrl, 500);
+    const safeVideoUrl =
+      sanitizeVideoExternalUrl(rawVideoUrl) ||
+      sanitizeMediaSourceUrl(rawVideoUrl);
+
+    if (!safeVideoUrl) {
+      setFormError('Informe um link HTTPS válido do YouTube, Vimeo, Google Drive ou arquivo de vídeo suportado.');
+      return;
+    }
+
+    const rawThumb = sanitizePlainText(customThumbnail, 500);
+    const safeCustomThumb = rawThumb ? sanitizeThumbnailUrl(rawThumb) : null;
+    if (rawThumb && !safeCustomThumb) {
+      setFormError('URL da capa inválida. Utilize HTTPS de domínio permitido ou capture do próprio vídeo.');
+      return;
+    }
 
     setIsSubmitting(true);
 
-    const parsed = parseVideoUrl(videoUrl, format);
-    const finalCategory = category === 'outra' && customCategory.trim() ? customCategory.trim() : category;
+    const parsed = parseVideoUrl(safeVideoUrl, format);
+    const finalCategory =
+      category === 'outra' && customCategory.trim()
+        ? sanitizePlainText(customCategory, 60)
+        : sanitizePlainText(category, 60);
 
     const tools = toolsInput
       .split(',')
-      .map((t) => t.trim())
-      .filter(Boolean);
+      .map((t) => sanitizePlainText(t, 40))
+      .filter(Boolean)
+      .slice(0, 10);
 
     const tags = tagsInput
       .split(',')
-      .map((t) => t.trim())
-      .filter(Boolean);
+      .map((t) => sanitizePlainText(t, 40))
+      .filter(Boolean)
+      .slice(0, 10);
 
     // Garantir estritamente formato dd-mm-aaaa
     const formattedDate = formatDateStrict(date);
 
     const finalSource = uploadedFile ? 'mp4' : parsed.source;
-    const finalVideoUrl = videoUrl.trim() || 'https://www.youtube.com/watch?v=dQw4w9WgXcQ';
-    const finalEmbedUrl = uploadedFile ? videoUrl.trim() : (parsed.embedUrl || videoUrl.trim());
+    const finalEmbedUrl = uploadedFile ? safeVideoUrl : (parsed.embedUrl || '');
+    const cleanClientName = sanitizePlainText(clientName, 80);
 
     const newVideo: VideoProject = {
       id: `vid-${Date.now()}`,
-      title: title.trim(),
+      title: cleanTitle,
       date: formattedDate,
       category: finalCategory,
-      subcategory: subcategory.trim() || undefined,
+      subcategory: sanitizePlainText(subcategory, 60) || undefined,
       format,
       videoSource: finalSource,
-      videoUrl: finalVideoUrl,
+      videoUrl: safeVideoUrl,
       embedUrl: finalEmbedUrl,
-      thumbnailUrl: customThumbnail.trim() || parsed.thumbnailUrl || getFallbackCover(finalCategory, format),
-      duration: duration.trim() || (format === 'vertical' ? '00:45' : '05:30'),
-      clientName: clientName.trim() || '',
-      description: description.trim() || '',
+      thumbnailUrl: safeCustomThumb || parsed.thumbnailUrl || getFallbackCover(finalCategory, format),
+      duration: sanitizePlainText(duration, 20) || (format === 'vertical' ? '00:45' : '05:30'),
+      clientName: cleanClientName,
+      description: sanitizePlainText(description, 1500),
       tools: tools.length > 0 ? tools : ['Premiere Pro', 'After Effects'],
       tags: tags.length > 0 ? tags : ['Edição Dinâmica', 'Sound Design'],
       createdAt: new Date().toISOString(),
@@ -311,8 +339,8 @@ export const AddVideoModal: React.FC<AddVideoModalProps> = ({
 
     try {
       await onAddVideo(newVideo);
-      if (clientName.trim()) {
-        localStorage.setItem('melzita_last_client_name', clientName.trim());
+      if (cleanClientName) {
+        localStorage.setItem('melzita_last_client_name', cleanClientName);
       }
       setSuccessMsg(true);
       setTimeout(() => {
@@ -329,10 +357,9 @@ export const AddVideoModal: React.FC<AddVideoModalProps> = ({
         setClientName(localStorage.getItem('melzita_last_client_name') || '');
         setCustomThumbnail('');
       }, 500);
-    } catch (error) {
-      console.error('Erro ao adicionar vídeo:', error);
+    } catch {
+      setFormError('Não foi possível salvar o vídeo. Tente novamente.');
       setIsSubmitting(false);
-      onClose();
     }
   };
 
@@ -537,6 +564,7 @@ export const AddVideoModal: React.FC<AddVideoModalProps> = ({
                 <input
                   id="input-video-url"
                   type="text"
+                  maxLength={500}
                   required={sourceMode === 'url'}
                   placeholder="Ex: https://www.youtube.com/watch?v=... ou youtube.com/shorts/..."
                   value={videoUrl || ''}
@@ -672,6 +700,7 @@ export const AddVideoModal: React.FC<AddVideoModalProps> = ({
             <input
               id="input-video-title"
               type="text"
+              maxLength={180}
               required
               placeholder="Ex: Gameplay Roblox Blox Fruits — Edição Dinâmica e Sound Design"
               value={title || ''}
@@ -728,6 +757,7 @@ export const AddVideoModal: React.FC<AddVideoModalProps> = ({
                 {category === 'outra' && (
                   <input
                     type="text"
+                    maxLength={60}
                     placeholder="Digite a nova categoria"
                     value={customCategory || ''}
                     onChange={(e) => setCustomCategory(e.target.value)}
@@ -764,6 +794,7 @@ export const AddVideoModal: React.FC<AddVideoModalProps> = ({
                 <input
                   id="input-video-subcategory"
                   type="text"
+                  maxLength={60}
                   placeholder={
                     category === 'Gameplays'
                       ? 'Ex: Roblox, Fortnite, Minecraft, GTA V...'
@@ -848,6 +879,7 @@ export const AddVideoModal: React.FC<AddVideoModalProps> = ({
               <input
                 id="input-video-date"
                 type="text"
+                maxLength={20}
                 required
                 placeholder="Ex: 15-03-2024"
                 value={date || ''}
@@ -886,6 +918,7 @@ export const AddVideoModal: React.FC<AddVideoModalProps> = ({
               </div>
               <input
                 type="text"
+                maxLength={500}
                 placeholder="Ex: https://.../capa.jpg (ou capturado automático)"
                 value={customThumbnail || ''}
                 onChange={(e) => setCustomThumbnail(e.target.value)}
@@ -912,7 +945,7 @@ export const AddVideoModal: React.FC<AddVideoModalProps> = ({
             >
               <div className="w-20 h-12 rounded-xl overflow-hidden bg-black shrink-0 relative border border-white/10">
                 <img
-                  src={customThumbnail || getGuaranteedThumbnail(videoUrl, '', '', category, format)}
+                  src={sanitizeThumbnailUrl(customThumbnail) || getGuaranteedThumbnail(videoUrl, '', '', category, format)}
                   alt="Prévia da Capa"
                   referrerPolicy="no-referrer"
                   className="w-full h-full object-cover"
@@ -941,6 +974,7 @@ export const AddVideoModal: React.FC<AddVideoModalProps> = ({
               </label>
                <input
                 type="text"
+                maxLength={80}
                 list="client-suggestions"
                 placeholder="Ex: Canal TechBrasil ou Marca XYZ"
                 value={clientName || ''}
@@ -996,6 +1030,7 @@ export const AddVideoModal: React.FC<AddVideoModalProps> = ({
               <div className="relative">
                 <input
                   type="text"
+                  maxLength={20}
                   placeholder="Ex: 05:20 ou 00:45"
                   value={duration || ''}
                   onChange={(e) => {
@@ -1038,6 +1073,7 @@ export const AddVideoModal: React.FC<AddVideoModalProps> = ({
             </label>
             <input
               type="text"
+              maxLength={200}
               placeholder="Ex: Premiere Pro, After Effects, DaVinci Resolve, Audition"
               value={toolsInput || ''}
               onChange={(e) => setToolsInput(e.target.value)}
@@ -1060,6 +1096,7 @@ export const AddVideoModal: React.FC<AddVideoModalProps> = ({
             </label>
             <input
               type="text"
+              maxLength={200}
               placeholder="Ex: Sound Design, Beat Sync, Color Grading, Legendas Dinâmicas"
               value={tagsInput || ''}
               onChange={(e) => setTagsInput(e.target.value)}
@@ -1082,6 +1119,7 @@ export const AddVideoModal: React.FC<AddVideoModalProps> = ({
             </label>
             <textarea
               rows={3}
+              maxLength={1500}
               placeholder="Descreva o ritmo, retenção, efeitos especiais ou desafios superados nesta edição..."
               value={description || ''}
               onChange={(e) => setDescription(e.target.value)}
@@ -1092,6 +1130,19 @@ export const AddVideoModal: React.FC<AddVideoModalProps> = ({
               }`}
             />
           </div>
+
+          {formError && (
+            <div
+              className={`p-3 rounded-xl border text-xs font-mono flex items-center gap-2 ${
+                isDark
+                  ? 'bg-rose-950/40 text-rose-300 border-rose-900/50'
+                  : 'bg-rose-50 text-rose-800 border-rose-200'
+              }`}
+            >
+              <AlertCircle className="w-4 h-4 text-rose-500 shrink-0" />
+              <span>{formError}</span>
+            </div>
+          )}
 
           {/* Botões de Ação */}
           <div

@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { EditorProfile, ThemeMode } from '../types';
 import { BrandLogo } from './BrandLogo';
+import { buildSafeWhatsAppUrl } from '../utils/securityUtils';
 
 interface HeaderProps {
   profile: EditorProfile;
@@ -47,10 +48,10 @@ export const Header: React.FC<HeaderProps> = ({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const isDark = theme === 'dark';
 
-  const cleanWhatsappNumber = profile.whatsapp.replace(/\D/g, '');
-  const whatsappUrl = `https://wa.me/${cleanWhatsappNumber}?text=${encodeURIComponent(
+  const whatsappUrl = buildSafeWhatsAppUrl(
+    profile.whatsapp,
     'Olá! Vi seu portfólio de edição de vídeo e gostaria de solicitar um orçamento.'
-  )}`;
+  );
 
   return (
     <>

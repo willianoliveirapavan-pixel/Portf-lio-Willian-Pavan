@@ -13,6 +13,40 @@ import {
 import { signInAnonymously } from 'firebase/auth';
 import { auth } from '../lib/firebase';
 import { ThemeMode } from '../types';
+import { constantTimeEqual } from '../utils/securityUtils';
+
+const LOCKOUT_STORAGE_KEY = 'wp_admin_attempt_state_v1';
+
+interface AttemptState {
+  failedAttempts: number;
+  lockedUntil: number;
+}
+
+function readAttemptState(): AttemptState {
+  try {
+    const raw = sessionStorage.getItem(LOCKOUT_STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      return {
+        failedAttempts: typeof parsed.failedAttempts === 'number' ? parsed.failedAttempts : 0,
+        lockedUntil: typeof parsed.lockedUntil === 'number' ? parsed.lockedUntil : 0,
+      };
+    }
+  } catch {}
+  return { failedAttempts: 0, lockedUntil: 0 };
+}
+
+function writeAttemptState(state: AttemptState): void {
+  try {
+    sessionStorage.setItem(LOCKOUT_STORAGE_KEY, JSON.stringify(state));
+  } catch {}
+}
+
+function clearAttemptState(): void {
+  try {
+    sessionStorage.removeItem(LOCKOUT_STORAGE_KEY);
+  } catch {}
+}
 
 interface AdminLoginModalProps {
   isOpen: boolean;
@@ -62,34 +96,56 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMsg(null);
-    setIsLoading(true);
+
+    const attemptState = readAttemptState();
+    const now = Date.now();
+    if (attemptState.lockedUntil > now) {
+      const waitSecs = Math.ceil((attemptState.lockedUntil - now) / 1000);
+      setErrorMsg(`Muitas tentativas. Aguarde ${waitSecs}s antes de tentar novamente.`);
+      return;
+    }
 
     const trimmedPasscode = passcode.trim();
-    // Default SHA-256 hash correspondente à senha inicial configurada (blindagem contra vazamento em texto plano no bundle)
+    if (!trimmedPasscode) {
+      setErrorMsg('Informe a credencial de acesso.');
+      return;
+    }
+
+    setIsLoading(true);
+
     const DEFAULT_PASSCODE_HASH = 'af0a74b0cc22bc96bb17e5a757699e354c77078ec5b08b7d95fc1865bf991ae4';
     const envPasscode = (import.meta as any).env?.VITE_ADMIN_PASSCODE;
     const envHash = (import.meta as any).env?.VITE_ADMIN_PASSCODE_HASH;
 
     try {
-      // Computa hash SHA-256 nativo no navegador (Web Crypto API)
       const encoder = new TextEncoder();
       const data = encoder.encode(trimmedPasscode);
       const hashBuffer = await crypto.subtle.digest('SHA-256', data);
       const hashArray = Array.from(new Uint8Array(hashBuffer));
-      const inputHash = hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+      const inputHash = hashArray.map((b) => b.toString(16).padStart(2, '0')).join('');
 
-      const isValid = 
-        (envPasscode && trimmedPasscode === envPasscode) ||
-        (envHash && inputHash === envHash) ||
-        (inputHash === DEFAULT_PASSCODE_HASH);
+      let envPasscodeHashValid = false;
+      if (typeof envPasscode === 'string' && envPasscode.length > 0) {
+        const envBuf = await crypto.subtle.digest('SHA-256', encoder.encode(envPasscode));
+        const envComputedHash = Array.from(new Uint8Array(envBuf))
+          .map((b) => b.toString(16).padStart(2, '0'))
+          .join('');
+        envPasscodeHashValid = constantTimeEqual(inputHash, envComputedHash);
+      }
+
+      const isValid =
+        envPasscodeHashValid ||
+        (typeof envHash === 'string' && envHash.length === 64 && constantTimeEqual(inputHash, envHash)) ||
+        constantTimeEqual(inputHash, DEFAULT_PASSCODE_HASH);
 
       if (isValid) {
+        clearAttemptState();
         try {
           if (!auth.currentUser) {
             await signInAnonymously(auth);
           }
-        } catch (authErr) {
-          console.warn('Aviso de autenticação de sessão:', authErr);
+        } catch {
+          // Sessão Firebase Auth é tratada com fallback pelo app
         }
 
         setSuccessMsg(true);
@@ -99,10 +155,22 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({
         }, 450);
         return;
       }
-      
-      throw new Error('Senha ou PIN de administrador incorreto. Tente novamente.');
-    } catch (err: any) {
-      setErrorMsg(err.message || 'Erro ao autenticar. Verifique sua conexão.');
+
+      const nextFailed = attemptState.failedAttempts + 1;
+      const cooldownMs =
+        nextFailed >= 5 ? 60000 : nextFailed === 4 ? 15000 : nextFailed === 3 ? 5000 : 0;
+      writeAttemptState({
+        failedAttempts: nextFailed,
+        lockedUntil: cooldownMs > 0 ? Date.now() + cooldownMs : 0,
+      });
+
+      if (cooldownMs > 0) {
+        setErrorMsg(`Credenciais inválidas. Novo bloqueio temporário de ${cooldownMs / 1000}s aplicado.`);
+      } else {
+        setErrorMsg('Credenciais inválidas. Verifique e tente novamente.');
+      }
+    } catch {
+      setErrorMsg('Não foi possível validar o acesso no momento.');
     } finally {
       setIsLoading(false);
     }
@@ -251,6 +319,8 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({
                       id="admin-passcode-input"
                       type={showPasscode ? 'text' : 'password'}
                       required
+                      maxLength={128}
+                      autoComplete="current-password"
                       value={passcode || ''}
                       onChange={(e) => setPasscode(e.target.value)}
                       placeholder="Digite sua senha..."

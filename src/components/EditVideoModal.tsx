@@ -13,11 +13,9 @@ import {
   FolderTree,
   Trash2,
   Camera,
-  Image as ImageIcon,
   Upload,
   FileVideo,
   AlertCircle,
-  Database,
   Clock
 } from 'lucide-react';
 import { VideoProject, VideoFormat, ThemeMode } from '../types';
@@ -29,9 +27,14 @@ import {
   getGuaranteedThumbnail,
   extractYouTubeId,
   fetchFullVideoMetadata,
-  fetchExactVideoDuration,
-  formatSecondsToDuration
+  fetchExactVideoDuration
 } from '../utils/videoUtils';
+import {
+  sanitizeMediaSourceUrl,
+  sanitizePlainText,
+  sanitizeThumbnailUrl,
+  sanitizeVideoExternalUrl,
+} from '../utils/securityUtils';
 import { SUBCATEGORY_SUGGESTIONS } from './AddVideoModal';
 
 interface EditVideoModalProps {
@@ -79,6 +82,7 @@ export const EditVideoModal: React.FC<EditVideoModalProps> = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [successMsg, setSuccessMsg] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
 
   // Auto-reset confirmDelete state after 4 seconds of inactivity
   useEffect(() => {
@@ -286,43 +290,70 @@ export const EditVideoModal: React.FC<EditVideoModalProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title.trim() || isSubmitting || !video) return;
+    setFormError(null);
+    const cleanTitle = sanitizePlainText(title, 180);
+    if (!cleanTitle || isSubmitting || !video) return;
+
+    const rawVideoUrl = sanitizePlainText(videoUrl, 500) || video.videoUrl;
+    const safeVideoUrl =
+      sanitizeVideoExternalUrl(rawVideoUrl) ||
+      sanitizeMediaSourceUrl(rawVideoUrl);
+
+    if (!safeVideoUrl) {
+      setFormError('Informe um link HTTPS válido do YouTube, Vimeo, Google Drive ou arquivo de vídeo suportado.');
+      return;
+    }
+
+    const rawThumb = sanitizePlainText(customThumbnail, 500);
+    const safeCustomThumb = rawThumb ? sanitizeThumbnailUrl(rawThumb) : null;
+    if (rawThumb && !safeCustomThumb) {
+      setFormError('URL da capa inválida. Utilize HTTPS de domínio permitido ou capture do próprio vídeo.');
+      return;
+    }
 
     setIsSubmitting(true);
 
-    const parsed = parseVideoUrl(videoUrl, format);
-    const finalCategory = category === 'outra' && customCategory.trim() ? customCategory.trim() : category;
+    const parsed = parseVideoUrl(safeVideoUrl, format);
+    const finalCategory =
+      category === 'outra' && customCategory.trim()
+        ? sanitizePlainText(customCategory, 60)
+        : sanitizePlainText(category, 60);
 
     const tools = toolsInput
       .split(',')
-      .map((t) => t.trim())
-      .filter(Boolean);
+      .map((t) => sanitizePlainText(t, 40))
+      .filter(Boolean)
+      .slice(0, 10);
 
     const tags = tagsInput
       .split(',')
-      .map((t) => t.trim())
-      .filter(Boolean);
+      .map((t) => sanitizePlainText(t, 40))
+      .filter(Boolean)
+      .slice(0, 10);
 
     // Formatação estrita da data dd-mm-aaaa
     const formattedDate = formatDateStrict(date);
 
-    const finalSource = uploadedFile ? 'mp4' : (videoUrl?.startsWith('blob:') ? 'mp4' : parsed.source);
-    const finalEmbedUrl = (uploadedFile || videoUrl?.startsWith('blob:')) ? videoUrl.trim() : (parsed.embedUrl || videoUrl.trim() || video.embedUrl);
+    const finalSource = uploadedFile ? 'mp4' : (safeVideoUrl.startsWith('blob:') ? 'mp4' : parsed.source);
+    const finalEmbedUrl =
+      uploadedFile || safeVideoUrl.startsWith('blob:')
+        ? safeVideoUrl
+        : parsed.embedUrl || '';
 
     const updatedVideo: VideoProject = {
       ...video,
-      title: title.trim(),
+      title: cleanTitle,
       date: formattedDate,
       category: finalCategory,
-      subcategory: subcategory.trim() || undefined,
+      subcategory: sanitizePlainText(subcategory, 60) || undefined,
       format,
       videoSource: finalSource,
-      videoUrl: videoUrl.trim() || video.videoUrl,
+      videoUrl: safeVideoUrl,
       embedUrl: finalEmbedUrl,
-      thumbnailUrl: customThumbnail.trim() || parsed.thumbnailUrl || video.thumbnailUrl || getFallbackCover(finalCategory, format),
-      duration: duration.trim() || (format === 'vertical' ? '00:45' : '05:30'),
-      clientName: clientName.trim(),
-      description: description.trim(),
+      thumbnailUrl: safeCustomThumb || parsed.thumbnailUrl || sanitizeThumbnailUrl(video.thumbnailUrl) || getFallbackCover(finalCategory, format),
+      duration: sanitizePlainText(duration, 20) || (format === 'vertical' ? '00:45' : '05:30'),
+      clientName: sanitizePlainText(clientName, 80),
+      description: sanitizePlainText(description, 1500),
       tools: tools.length > 0 ? tools : ['Premiere Pro', 'After Effects'],
       tags: tags.length > 0 ? tags : ['Edição Dinâmica', 'Sound Design'],
       updatedAt: new Date().toISOString(),
@@ -336,10 +367,9 @@ export const EditVideoModal: React.FC<EditVideoModalProps> = ({
         setIsSubmitting(false);
         onClose();
       }, 500);
-    } catch (error) {
-      console.error('Erro ao atualizar vídeo:', error);
+    } catch {
+      setFormError('Não foi possível salvar as alterações. Tente novamente.');
       setIsSubmitting(false);
-      onClose();
     }
   };
 
@@ -554,6 +584,7 @@ export const EditVideoModal: React.FC<EditVideoModalProps> = ({
               <div className="relative">
                 <input
                   type="text"
+                  maxLength={500}
                   required={sourceMode === 'url'}
                   value={videoUrl || ''}
                   onChange={(e) => handleUrlChange(e.target.value)}
@@ -642,6 +673,7 @@ export const EditVideoModal: React.FC<EditVideoModalProps> = ({
             </label>
             <input
               type="text"
+              maxLength={180}
               required
               value={title || ''}
               onChange={(e) => setTitle(e.target.value)}
@@ -713,6 +745,7 @@ export const EditVideoModal: React.FC<EditVideoModalProps> = ({
               <div className="relative">
                 <input
                   type="text"
+                  maxLength={20}
                   required
                   value={date || ''}
                   onChange={(e) => setDate(e.target.value)}
@@ -782,6 +815,7 @@ export const EditVideoModal: React.FC<EditVideoModalProps> = ({
             {category === 'outra' && (
               <input
                 type="text"
+                maxLength={60}
                 value={customCategory || ''}
                 onChange={(e) => setCustomCategory(e.target.value)}
                 placeholder="Digite a nova categoria..."
@@ -824,6 +858,7 @@ export const EditVideoModal: React.FC<EditVideoModalProps> = ({
 
             <input
               type="text"
+              maxLength={60}
               value={subcategory || ''}
               onChange={(e) => setSubcategory(e.target.value)}
               placeholder="Ex: Roblox, Fortnite, Minecraft, Viagem, Cortes..."
@@ -883,6 +918,7 @@ export const EditVideoModal: React.FC<EditVideoModalProps> = ({
               </label>
               <input
                 type="text"
+                maxLength={80}
                 value={clientName || ''}
                 onChange={(e) => setClientName(e.target.value)}
                 placeholder="Ex: Canal Gameplay Br"
@@ -931,6 +967,7 @@ export const EditVideoModal: React.FC<EditVideoModalProps> = ({
               <div className="relative">
                 <input
                   type="text"
+                  maxLength={20}
                   value={duration || ''}
                   onChange={(e) => {
                     setDuration(e.target.value);
@@ -973,6 +1010,7 @@ export const EditVideoModal: React.FC<EditVideoModalProps> = ({
             </label>
             <input
               type="text"
+              maxLength={200}
               value={toolsInput || ''}
               onChange={(e) => setToolsInput(e.target.value)}
               placeholder="Premiere Pro, After Effects, Photoshop, DaVinci Resolve"
@@ -995,6 +1033,7 @@ export const EditVideoModal: React.FC<EditVideoModalProps> = ({
             </label>
             <input
               type="text"
+              maxLength={200}
               value={tagsInput || ''}
               onChange={(e) => setTagsInput(e.target.value)}
               placeholder="Sound Design, Retenção, Color Grading, Legendas Dinâmicas"
@@ -1032,6 +1071,7 @@ export const EditVideoModal: React.FC<EditVideoModalProps> = ({
             </div>
             <input
               type="text"
+              maxLength={500}
               value={customThumbnail || ''}
               onChange={(e) => setCustomThumbnail(e.target.value)}
               placeholder="Deixe em branco para captura automática do vídeo"
@@ -1057,7 +1097,7 @@ export const EditVideoModal: React.FC<EditVideoModalProps> = ({
             >
               <div className="w-20 h-12 rounded overflow-hidden bg-black shrink-0 relative border border-white/10">
                 <img
-                  src={customThumbnail || getGuaranteedThumbnail(videoUrl, '', '', category, format)}
+                  src={sanitizeThumbnailUrl(customThumbnail) || getGuaranteedThumbnail(videoUrl, '', '', category, format)}
                   alt="Prévia da Capa"
                   referrerPolicy="no-referrer"
                   className="w-full h-full object-cover"
@@ -1085,6 +1125,7 @@ export const EditVideoModal: React.FC<EditVideoModalProps> = ({
             </label>
             <textarea
               rows={3}
+              maxLength={1500}
               value={description || ''}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Explique os pontos fortes desta edição: retenção trabalhada nos primeiros 10 segundos, trilha sonora imersiva, etc."
@@ -1095,6 +1136,19 @@ export const EditVideoModal: React.FC<EditVideoModalProps> = ({
               }`}
             />
           </div>
+
+          {formError && (
+            <div
+              className={`p-3 rounded-lg border text-xs font-mono flex items-center gap-2 ${
+                isDark
+                  ? 'bg-rose-950/40 text-rose-300 border-rose-900/50'
+                  : 'bg-rose-50 text-rose-800 border-rose-200'
+              }`}
+            >
+              <AlertCircle className="w-4 h-4 text-rose-500 shrink-0" />
+              <span>{formError}</span>
+            </div>
+          )}
 
           {/* Botões de Ação */}
           <div

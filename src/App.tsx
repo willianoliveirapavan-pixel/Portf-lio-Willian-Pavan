@@ -43,10 +43,12 @@ import {
   isVideoFrom2025OrNewer
 } from './utils/dateUtils';
 import { extractYouTubeId, getFallbackCover } from './utils/videoUtils';
+import { buildSafeWhatsAppUrl } from './utils/securityUtils';
 import { 
   subscribeToVideos, 
   saveVideoToFirestore, 
   deleteVideoFromFirestore,
+  sanitizeVideoRecord,
   auth
 } from './lib/firebase';
 import { 
@@ -146,7 +148,7 @@ const mergePortfolioVideos = (incomingVideos: VideoProject[]): VideoProject[] =>
   const sanitizedIncoming = incomingVideos
     .filter((v) => isVideoFrom2025OrNewer(v))
     .map((v) => {
-      const withThumb = ensureVideoThumbnail(v);
+      const withThumb = ensureVideoThumbnail(sanitizeVideoRecord(v));
       if (withThumb.id) existingIds.add(withThumb.id);
 
       const ytId = extractYouTubeId(withThumb.videoUrl) || extractYouTubeId(withThumb.embedUrl);
@@ -293,10 +295,11 @@ export default function App() {
   const [formatFilter, setFormatFilter] = useState<'all' | VideoFormat>('all');
   const [searchQuery, setSearchQuery] = useState('');
 
-  // Controle de Acesso do Administrador / Editor (Visitantes vêm como false por padrão)
+  // Controle de Acesso do Administrador / Editor (Visitantes vêm como false por padrão; armazenado apenas na sessão atual)
   const [isAdmin, setIsAdmin] = useState<boolean>(() => {
     try {
-      return localStorage.getItem(STORAGE_KEY_ADMIN) === 'true';
+      localStorage.removeItem(STORAGE_KEY_ADMIN);
+      return sessionStorage.getItem(STORAGE_KEY_ADMIN) === 'true';
     } catch {
       return false;
     }
@@ -316,9 +319,7 @@ export default function App() {
   // Garante que a sessão autenticada do Firebase Auth esteja ativa para o admin
   useEffect(() => {
     if (isAdmin && !auth.currentUser) {
-      signInAnonymously(auth).catch((e) => {
-        console.warn('Sessão Firebase Auth admin restabelecida:', e);
-      });
+      signInAnonymously(auth).catch(() => {});
     }
   }, [isAdmin]);
 
@@ -360,13 +361,14 @@ export default function App() {
   const handleLoginAdminSuccess = () => {
     setIsAdmin(true);
     try {
-      localStorage.setItem(STORAGE_KEY_ADMIN, 'true');
+      sessionStorage.setItem(STORAGE_KEY_ADMIN, 'true');
     } catch {}
   };
 
   const handleLogoutAdmin = async () => {
     setIsAdmin(false);
     try {
+      sessionStorage.removeItem(STORAGE_KEY_ADMIN);
       localStorage.removeItem(STORAGE_KEY_ADMIN);
       await auth.signOut();
     } catch {}
@@ -687,10 +689,10 @@ export default function App() {
     setEditingVideo(video);
   }, []);
 
-  const cleanWhatsappNumber = profile.whatsapp.replace(/\D/g, '');
-  const heroWhatsappUrl = `https://wa.me/${cleanWhatsappNumber}?text=${encodeURIComponent(
+  const heroWhatsappUrl = buildSafeWhatsAppUrl(
+    profile.whatsapp,
     'Olá! Vi seu portfólio de edição de vídeo e gostaria de solicitar um orçamento.'
-  )}`;
+  );
 
   return (
     <div

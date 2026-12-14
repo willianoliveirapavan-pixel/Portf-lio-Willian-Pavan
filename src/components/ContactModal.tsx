@@ -7,6 +7,11 @@ import {
   Film
 } from 'lucide-react';
 import { EditorProfile, ThemeMode, VideoProject } from '../types';
+import {
+  buildSafeWhatsAppUrl,
+  sanitizePlainText,
+  sanitizeVideoExternalUrl,
+} from '../utils/securityUtils';
 
 interface ContactModalProps {
   isOpen: boolean;
@@ -49,25 +54,31 @@ export const ContactModal: React.FC<ContactModalProps> = ({
   if (!isOpen) return null;
   const isDark = theme === 'dark';
 
-  const cleanWhatsapp = profile.whatsapp.replace(/\D/g, '');
+  const safeReferenceUrl = referenceVideo
+    ? sanitizeVideoExternalUrl(referenceVideo.videoUrl) || sanitizeVideoExternalUrl(referenceVideo.embedUrl)
+    : null;
 
   const buildMessage = () => {
-    const videoRefText = referenceVideo 
-      ? `\n- 🎬 Vídeo de Referência do seu portfólio:\n  Título: "${referenceVideo.title}"\n  Link: ${referenceVideo.videoUrl || referenceVideo.embedUrl}\n`
+    const cleanClient = sanitizePlainText(clientName, 80) || 'Cliente';
+    const cleanDetails = sanitizePlainText(projectDetails, 1000);
+    const videoRefText = referenceVideo
+      ? `\n- 🎬 Vídeo de Referência do seu portfólio:\n  Título: "${sanitizePlainText(referenceVideo.title, 180)}"${
+          safeReferenceUrl ? `\n  Link: ${safeReferenceUrl}` : ''
+        }\n`
       : '';
 
     return `Olá ${profile.name}! Gostaria de solicitar um orçamento de edição de vídeo:
-- Meu nome: ${clientName || 'Cliente'}
+- Meu nome: ${cleanClient}
 - Tipo de projeto: ${projectType}
 - Frequência / Quantidade: ${videoQuantity}${videoRefText}
-${projectDetails ? `- Detalhes adicionais: ${projectDetails}` : ''}
+${cleanDetails ? `- Detalhes adicionais: ${cleanDetails}` : ''}
 Vi seu portfólio e quero um vídeo com esse padrão de qualidade!`;
   };
 
   const handleSendWhatsApp = () => {
     const msg = buildMessage();
-    const url = `https://wa.me/${cleanWhatsapp}?text=${encodeURIComponent(msg)}`;
-    window.open(url, '_blank');
+    const url = buildSafeWhatsAppUrl(profile.whatsapp, msg);
+    window.open(url, '_blank', 'noopener,noreferrer');
   };
 
   return (
@@ -131,9 +142,9 @@ Vi seu portfólio e quero um vídeo com esse padrão de qualidade!`;
                   <span className="font-mono text-[10px] font-bold uppercase tracking-widest">
                     Vídeo de Referência
                   </span>
-                  {referenceVideo.videoUrl && (
+                  {safeReferenceUrl && (
                     <a
-                      href={referenceVideo.videoUrl}
+                      href={safeReferenceUrl}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1 text-[10px] underline hover:opacity-80"
@@ -146,9 +157,11 @@ Vi seu portfólio e quero um vídeo com esse padrão de qualidade!`;
                 <p className="font-semibold truncate text-xs mt-0.5">
                   {referenceVideo.title}
                 </p>
-                <p className="text-[10px] opacity-80 truncate font-mono mt-0.5">
-                  {referenceVideo.videoUrl || referenceVideo.embedUrl}
-                </p>
+                {safeReferenceUrl && (
+                  <p className="text-[10px] opacity-80 truncate font-mono mt-0.5">
+                    {safeReferenceUrl}
+                  </p>
+                )}
                 <p className="text-[9px] opacity-70 font-mono mt-1">
                   ✓ O link deste vídeo será incluído automaticamente na sua mensagem de WhatsApp!
                 </p>
@@ -166,6 +179,7 @@ Vi seu portfólio e quero um vídeo com esse padrão de qualidade!`;
             </label>
             <input
               type="text"
+              maxLength={80}
               placeholder="Ex: Pedro / Canal TechDaily"
               value={clientName || ''}
               onChange={(e) => setClientName(e.target.value)}
@@ -243,6 +257,7 @@ Vi seu portfólio e quero um vídeo com esse padrão de qualidade!`;
             </label>
             <textarea
               rows={3}
+              maxLength={1000}
               placeholder="Ex: Quero cortes dinâmicos com legendas animadas, trilha sonora imersiva e sound design no mesmo estilo do vídeo..."
               value={projectDetails || ''}
               onChange={(e) => setProjectDetails(e.target.value)}

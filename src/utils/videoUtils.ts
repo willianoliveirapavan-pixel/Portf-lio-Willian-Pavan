@@ -1,4 +1,11 @@
 import { VideoFormat, VideoSourceType } from '../types';
+import {
+  sanitizeEmbedUrl,
+  sanitizeMediaSourceUrl,
+  sanitizePlainText,
+  sanitizeThumbnailUrl,
+  sanitizeVideoExternalUrl,
+} from './securityUtils';
 
 /**
  * Utilitários para extração de IDs, geração de URLs de embed com player customizado
@@ -63,9 +70,14 @@ export function captureVideoFrame(
       return resolve(ytThumb);
     }
 
+    const safeMediaSrc = sanitizeMediaSourceUrl(videoUrl);
+    if (!safeMediaSrc) {
+      return reject(new Error('URL de mídia não permitida'));
+    }
+
     const video = document.createElement('video');
     video.crossOrigin = 'anonymous';
-    video.src = videoUrl;
+    video.src = safeMediaSrc;
     video.muted = true;
     video.playsInline = true;
     video.currentTime = seekTime;
@@ -145,8 +157,9 @@ export function getGuaranteedThumbnail(
   category?: string,
   format?: VideoFormat
 ): string {
-  if (thumbnailUrl && thumbnailUrl.trim() !== '') {
-    return optimizeCardThumbnailUrl(thumbnailUrl.trim());
+  const safeCustomThumb = sanitizeThumbnailUrl(thumbnailUrl);
+  if (safeCustomThumb) {
+    return optimizeCardThumbnailUrl(safeCustomThumb);
   }
 
   const effectiveUrl = videoUrl || embedUrl || '';
@@ -156,7 +169,8 @@ export function getGuaranteedThumbnail(
   }
 
   if (effectiveUrl && capturedFrameCache.has(effectiveUrl)) {
-    return capturedFrameCache.get(effectiveUrl)!;
+    const cached = sanitizeThumbnailUrl(capturedFrameCache.get(effectiveUrl));
+    if (cached) return cached;
   }
 
   return getFallbackCover(category, format);
@@ -166,7 +180,7 @@ export function extractYouTubeId(url: string): string | null {
   if (!url) return null;
   const clean = url.trim();
   // Shorts
-  const shortsMatch = clean.match(/(?:youtube\.com\/shorts\/)([a-zA-Z0-9_-]+)/i);
+  const shortsMatch = clean.match(/(?:youtube\.com\/shorts\/)([a-zA-Z0-9_-]{6,24})/i);
   if (shortsMatch && shortsMatch[1]) return shortsMatch[1];
   // Standard / youtu.be / embed
   const standardMatch = clean.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=))([a-zA-Z0-9_-]{11})/i);
@@ -177,9 +191,9 @@ export function extractYouTubeId(url: string): string | null {
 export function extractDriveId(url: string): string | null {
   if (!url) return null;
   const clean = url.trim();
-  const dMatch = clean.match(/\/d\/([a-zA-Z0-9_-]{25,50})/i);
+  const dMatch = clean.match(/\/d\/([a-zA-Z0-9_-]{20,60})/i);
   if (dMatch && dMatch[1]) return dMatch[1];
-  const idMatch = clean.match(/[?&]id=([a-zA-Z0-9_-]{25,50})/i);
+  const idMatch = clean.match(/[?&]id=([a-zA-Z0-9_-]{20,60})/i);
   if (idMatch && idMatch[1]) return idMatch[1];
   return null;
 }
@@ -196,10 +210,23 @@ export function parseVideoUrl(url: string, manualFormat?: VideoFormat, category?
     };
   }
 
-  const cleanUrl = url.trim();
+  const cleanUrl = sanitizePlainText(url, 2048);
+  const safeExternalUrl = sanitizeVideoExternalUrl(cleanUrl);
+  const safeMediaUrl = sanitizeMediaSourceUrl(cleanUrl);
+
+  if (!safeExternalUrl && !safeMediaUrl) {
+    const fallback = getFallbackCover(category, manualFormat);
+    return {
+      source: 'youtube',
+      embedUrl: '',
+      thumbnailUrl: fallback,
+      fallbackThumbnailUrls: [fallback],
+      detectedFormat: manualFormat || 'horizontal',
+    };
+  }
 
   // Google Drive Check
-  const driveId = extractDriveId(cleanUrl);
+  const driveId = safeExternalUrl ? extractDriveId(safeExternalUrl) : null;
   if (driveId) {
     const embedUrl = `https://drive.google.com/file/d/${driveId}/preview`;
     const thumbnailUrl = `https://lh3.googleusercontent.com/d/${driveId}`;
@@ -215,13 +242,13 @@ export function parseVideoUrl(url: string, manualFormat?: VideoFormat, category?
   }
 
   // YouTube Shorts check
-  const youtubeShortsMatch = cleanUrl.match(/(?:youtube\.com\/shorts\/)([a-zA-Z0-9_-]+)/i);
+  const youtubeShortsMatch = safeExternalUrl?.match(/(?:youtube\.com\/shorts\/)([a-zA-Z0-9_-]{6,24})/i);
   if (youtubeShortsMatch && youtubeShortsMatch[1]) {
     const videoId = youtubeShortsMatch[1];
     return {
       source: 'youtube',
       videoId,
-      embedUrl: `https://www.youtube-nocookie.com/embed/${videoId}?enablejsapi=1&controls=0&modestbranding=1&rel=0&iv_load_policy=3&playsinline=1&fs=0&cc_load_policy=0&cc_lang_pref=off&hl=pt-BR&vq=highres&origin=${typeof window !== 'undefined' ? window.location.origin : ''}`,
+      embedUrl: `https://www.youtube-nocookie.com/embed/${videoId}?enablejsapi=1&controls=0&modestbranding=1&rel=0&iv_load_policy=3&playsinline=1&fs=0&cc_load_policy=0&cc_lang_pref=off&hl=pt-BR&vq=highres&origin=${typeof window !== 'undefined' ? encodeURIComponent(window.location.origin) : ''}`,
       thumbnailUrl: `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`,
       fallbackThumbnailUrls: [
         `https://img.youtube.com/vi/${videoId}/maxresdefault.jpg`,
@@ -235,13 +262,13 @@ export function parseVideoUrl(url: string, manualFormat?: VideoFormat, category?
   }
 
   // YouTube standard / youtu.be / embed check
-  const youtubeStandardMatch = cleanUrl.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=))([a-zA-Z0-9_-]{11})/i);
+  const youtubeStandardMatch = safeExternalUrl?.match(/(?:youtu\.be\/|youtube\.com\/(?:embed\/|v\/|watch\?v=|watch\?.+&v=))([a-zA-Z0-9_-]{11})/i);
   if (youtubeStandardMatch && youtubeStandardMatch[1]) {
     const videoId = youtubeStandardMatch[1];
     return {
       source: 'youtube',
       videoId,
-      embedUrl: `https://www.youtube-nocookie.com/embed/${videoId}?enablejsapi=1&controls=0&modestbranding=1&rel=0&iv_load_policy=3&playsinline=1&fs=0&cc_load_policy=0&cc_lang_pref=off&hl=pt-BR&vq=highres&origin=${typeof window !== 'undefined' ? window.location.origin : ''}`,
+      embedUrl: `https://www.youtube-nocookie.com/embed/${videoId}?enablejsapi=1&controls=0&modestbranding=1&rel=0&iv_load_policy=3&playsinline=1&fs=0&cc_load_policy=0&cc_lang_pref=off&hl=pt-BR&vq=highres&origin=${typeof window !== 'undefined' ? encodeURIComponent(window.location.origin) : ''}`,
       thumbnailUrl: `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`,
       fallbackThumbnailUrls: [
         `https://img.youtube.com/vi/${videoId}/maxresdefault.jpg`,
@@ -255,7 +282,7 @@ export function parseVideoUrl(url: string, manualFormat?: VideoFormat, category?
   }
 
   // Vimeo check
-  const vimeoMatch = cleanUrl.match(/(?:vimeo\.com\/(?:video\/)?)([0-9]+)/i);
+  const vimeoMatch = safeExternalUrl?.match(/(?:vimeo\.com\/(?:video\/)?)([0-9]{4,20})/i);
   if (vimeoMatch && vimeoMatch[1]) {
     const videoId = vimeoMatch[1];
     return {
@@ -271,30 +298,23 @@ export function parseVideoUrl(url: string, manualFormat?: VideoFormat, category?
     };
   }
 
-  // MP4 or direct video file check (flexible matching for cloud storage and query strings)
-  const lowerUrl = cleanUrl.toLowerCase();
-  const hasVideoExtension = lowerUrl.includes('.mp4') || 
-                            lowerUrl.includes('.webm') || 
-                            lowerUrl.includes('.ogg') || 
-                            lowerUrl.includes('.mov') || 
-                            lowerUrl.includes('.m4v');
-
-  if (hasVideoExtension || cleanUrl.startsWith('blob:') || cleanUrl.startsWith('data:video')) {
+  // MP4 or direct video file check (somente se validado por sanitizeMediaSourceUrl)
+  if (safeMediaUrl) {
     const fallback = getFallbackCover(category, manualFormat);
     return {
       source: 'mp4',
-      embedUrl: cleanUrl,
+      embedUrl: safeMediaUrl,
       thumbnailUrl: fallback,
       fallbackThumbnailUrls: [fallback],
       detectedFormat: manualFormat || 'horizontal',
     };
   }
 
-  // Fallback
+  // Fallback seguro: nunca devolve URL não validada em embedUrl
   const fallback = getFallbackCover(category, manualFormat);
   return {
     source: 'youtube',
-    embedUrl: cleanUrl,
+    embedUrl: sanitizeEmbedUrl(safeExternalUrl) || '',
     thumbnailUrl: fallback,
     fallbackThumbnailUrls: [fallback],
     detectedFormat: manualFormat || 'horizontal',
@@ -485,8 +505,10 @@ export function fetchYouTubeDuration(videoId: string): Promise<string | null> {
  * Obtém a duração de vídeos do Vimeo via oEmbed
  */
 export async function fetchVimeoDuration(url: string): Promise<string | null> {
+  const safeUrl = sanitizeVideoExternalUrl(url);
+  if (!safeUrl) return null;
   try {
-    const res = await fetch(`https://vimeo.com/api/oembed.json?url=${encodeURIComponent(url)}`);
+    const res = await fetch(`https://vimeo.com/api/oembed.json?url=${encodeURIComponent(safeUrl)}`);
     if (res.ok) {
       const data = await res.json();
       if (data.duration && typeof data.duration === 'number') {
@@ -502,12 +524,13 @@ export async function fetchVimeoDuration(url: string): Promise<string | null> {
  */
 export function fetchHtml5VideoDuration(videoUrl: string): Promise<string | null> {
   return new Promise((resolve) => {
-    if (!videoUrl) return resolve(null);
+    const safeMediaSrc = sanitizeMediaSourceUrl(videoUrl);
+    if (!safeMediaSrc) return resolve(null);
 
     const video = document.createElement('video');
     video.preload = 'metadata';
     video.crossOrigin = 'anonymous';
-    video.src = videoUrl;
+    video.src = safeMediaSrc;
 
     let timeoutId: NodeJS.Timeout | null = setTimeout(() => {
       cleanup();
@@ -591,18 +614,24 @@ export async function fetchFullVideoMetadata(url: string): Promise<VideoMetadata
   const result: VideoMetadataResult = {};
   if (!url || !url.trim()) return result;
 
-  const cleanUrl = url.trim();
-  const isYt = cleanUrl.includes('youtube.com') || cleanUrl.includes('youtu.be') || cleanUrl.includes('shorts');
-  const isVim = cleanUrl.includes('vimeo.com');
-  const isShorts = cleanUrl.includes('/shorts/');
+  const cleanUrl = sanitizePlainText(url, 2048);
+  let candidateUrl = cleanUrl;
+  if (!candidateUrl.includes('://') && !candidateUrl.startsWith('blob:')) {
+    candidateUrl = 'https://' + candidateUrl;
+  }
+
+  const safeExternalUrl = sanitizeVideoExternalUrl(candidateUrl);
+  const safeMediaUrl = sanitizeMediaSourceUrl(candidateUrl);
+  const targetUrl = safeExternalUrl || safeMediaUrl;
+  if (!targetUrl) return result;
+
+  const ytId = extractYouTubeId(targetUrl);
+  const isYt = Boolean(ytId);
+  const isVim = Boolean(safeExternalUrl && safeExternalUrl.includes('vimeo.com'));
+  const isShorts = targetUrl.includes('/shorts/');
 
   if (isShorts) {
     result.detectedFormat = 'vertical';
-  }
-
-  let targetUrl = cleanUrl;
-  if (!targetUrl.startsWith('http://') && !targetUrl.startsWith('https://') && !targetUrl.startsWith('blob:')) {
-    targetUrl = 'https://' + targetUrl;
   }
 
   // 1. oEmbed para dados de texto e capa
@@ -615,15 +644,22 @@ export async function fetchFullVideoMetadata(url: string): Promise<VideoMetadata
       const res = await fetch(oembedUrl);
       if (res.ok) {
         const data = await res.json();
-        if (data.title) result.title = data.title;
-        if (data.author_name) result.author = data.author_name;
-        if (data.thumbnail_url) result.thumbnailUrl = data.thumbnail_url;
+        if (typeof data.title === 'string') {
+          result.title = sanitizePlainText(data.title, 180);
+        }
+        if (typeof data.author_name === 'string') {
+          result.author = sanitizePlainText(data.author_name, 100);
+        }
+        if (typeof data.thumbnail_url === 'string') {
+          const safeThumb = sanitizeThumbnailUrl(data.thumbnail_url);
+          if (safeThumb) result.thumbnailUrl = safeThumb;
+        }
         if (data.duration && typeof data.duration === 'number') {
           result.duration = formatSecondsToDuration(data.duration);
         }
       }
-    } catch (e) {
-      console.warn('oEmbed fetch error:', e);
+    } catch {
+      // Falha silenciosa em oEmbed opcional
     }
   }
 

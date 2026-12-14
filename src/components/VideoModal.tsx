@@ -20,6 +20,7 @@ import {
   captureVideoFrame, 
   capturedFrameCache 
 } from '../utils/videoUtils';
+import { sanitizeThumbnailUrl, sanitizeVideoExternalUrl } from '../utils/securityUtils';
 
 interface VideoModalProps {
   video: VideoProject | null;
@@ -65,11 +66,13 @@ export const VideoModal: React.FC<VideoModalProps> = ({
     if (!video.thumbnailUrl && !youtubeId && (video.videoUrl || video.embedUrl)) {
       const srcToCapture = video.videoUrl || video.embedUrl;
       if (capturedFrameCache.has(srcToCapture)) {
-        setThumbSrc(capturedFrameCache.get(srcToCapture)!);
+        const safeCached = sanitizeThumbnailUrl(capturedFrameCache.get(srcToCapture));
+        if (safeCached) setThumbSrc(safeCached);
       } else {
         captureVideoFrame(srcToCapture, 1.5)
           .then((captured) => {
-            if (captured) setThumbSrc(captured);
+            const safeCaptured = sanitizeThumbnailUrl(captured);
+            if (safeCaptured) setThumbSrc(safeCaptured);
           })
           .catch(() => {});
       }
@@ -100,9 +103,10 @@ export const VideoModal: React.FC<VideoModalProps> = ({
 
   const isVertical = video.format === 'vertical';
   const formattedDate = formatDateStrict(video.date);
+  const safeExternalVideoUrl = sanitizeVideoExternalUrl(video.videoUrl);
 
   const handleCopyLink = () => {
-    navigator.clipboard.writeText(video.videoUrl || window.location.href);
+    navigator.clipboard.writeText(safeExternalVideoUrl || window.location.href);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -360,9 +364,9 @@ export const VideoModal: React.FC<VideoModalProps> = ({
               }`}
             >
               <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
-                {video.videoUrl && (
+                {safeExternalVideoUrl && (
                   <a
-                    href={video.videoUrl}
+                    href={safeExternalVideoUrl}
                     target="_blank"
                     rel="noopener noreferrer"
                     className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-xs font-mono uppercase tracking-wider font-semibold border transition-all ${
