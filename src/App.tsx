@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { signInAnonymously } from 'firebase/auth';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
+import { signInAnonymously, onAuthStateChanged } from 'firebase/auth';
 import { Header } from './components/Header';
 import { SidebarFilter } from './components/SidebarFilter';
 import { CategoryFilter } from './components/CategoryFilter';
@@ -25,7 +25,8 @@ import {
 } from './data/defaultVideos';
 import { 
   sortVideosChronologicalAsc, 
-  sortVideosChronologicalDesc 
+  sortVideosChronologicalDesc,
+  isVideoFrom2025OrNewer
 } from './utils/dateUtils';
 import { extractYouTubeId, getFallbackCover } from './utils/videoUtils';
 import { 
@@ -126,40 +127,43 @@ const mergePortfolioVideos = (incomingVideos: VideoProject[]): VideoProject[] =>
       .replace(/\s+/g, ' ')
       .trim();
 
-  const sanitizedIncoming = incomingVideos.map((v) => {
-    const withThumb = ensureVideoThumbnail(v);
-    if (withThumb.id) existingIds.add(withThumb.id);
+  const sanitizedIncoming = incomingVideos
+    .filter((v) => isVideoFrom2025OrNewer(v))
+    .map((v) => {
+      const withThumb = ensureVideoThumbnail(v);
+      if (withThumb.id) existingIds.add(withThumb.id);
 
-    const ytId = extractYouTubeId(withThumb.videoUrl) || extractYouTubeId(withThumb.embedUrl);
-    if (ytId) existingYtIds.add(ytId);
+      const ytId = extractYouTubeId(withThumb.videoUrl) || extractYouTubeId(withThumb.embedUrl);
+      if (ytId) existingYtIds.add(ytId);
 
-    const isVert = withThumb.format === 'vertical' || isVerticalCategory(withThumb.category || '');
-    const catKey = isVert ? 'videos verticais' : normalizeCategory(withThumb.category || '');
+      const isVert = withThumb.format === 'vertical' || isVerticalCategory(withThumb.category || '');
+      const catKey = isVert ? 'videos verticais' : normalizeCategory(withThumb.category || '');
 
-    if (withThumb.category && withThumb.category.trim()) {
-      const normCat = normalizeCategory(withThumb.category);
-      if (!canonicalCategories.has(normCat)) {
-        canonicalCategories.set(normCat, withThumb.category.trim());
+      if (withThumb.category && withThumb.category.trim()) {
+        const normCat = normalizeCategory(withThumb.category);
+        if (!canonicalCategories.has(normCat)) {
+          canonicalCategories.set(normCat, withThumb.category.trim());
+        }
       }
-    }
 
-    if (withThumb.subcategory && withThumb.subcategory.trim() && catKey) {
-      if (!canonicalSubcategoriesByCat.has(catKey)) {
-        canonicalSubcategoriesByCat.set(catKey, new Map<string, string>());
+      if (withThumb.subcategory && withThumb.subcategory.trim() && catKey) {
+        if (!canonicalSubcategoriesByCat.has(catKey)) {
+          canonicalSubcategoriesByCat.set(catKey, new Map<string, string>());
+        }
+        const subMap = canonicalSubcategoriesByCat.get(catKey)!;
+        const nSub = normSubKey(withThumb.subcategory);
+        if (!subMap.has(nSub)) {
+          subMap.set(nSub, withThumb.subcategory.trim());
+        }
       }
-      const subMap = canonicalSubcategoriesByCat.get(catKey)!;
-      const nSub = normSubKey(withThumb.subcategory);
-      if (!subMap.has(nSub)) {
-        subMap.set(nSub, withThumb.subcategory.trim());
-      }
-    }
 
-    return withThumb;
-  });
+      return withThumb;
+    });
 
   const merged = [...sanitizedIncoming];
 
   for (const seedVideo of defaultVideos) {
+    if (!isVideoFrom2025OrNewer(seedVideo)) continue;
     if (deletedIds.has(seedVideo.id)) continue;
     if (existingIds.has(seedVideo.id)) continue;
 
@@ -290,6 +294,17 @@ export default function App() {
     }
   });
 
+  const [authUserUid, setAuthUserUid] = useState<string | null>(() => auth.currentUser?.uid || null);
+  const [legacyFirestoreIds, setLegacyFirestoreIds] = useState<string[]>([]);
+  const cleanedLegacyIdsRef = useRef<Set<string>>(new Set());
+
+  useEffect(() => {
+    const unsubAuth = onAuthStateChanged(auth, (user) => {
+      setAuthUserUid(user?.uid || null);
+    });
+    return () => unsubAuth();
+  }, []);
+
   // Garante que a sessão autenticada do Firebase Auth esteja ativa para o admin
   useEffect(() => {
     if (isAdmin && !auth.currentUser) {
@@ -298,6 +313,23 @@ export default function App() {
       });
     }
   }, [isAdmin]);
+
+  // Limpeza permanente no Firestore de vídeos anteriores a 2025 quando o admin estiver autenticado
+  useEffect(() => {
+    if (!isAdmin || !authUserUid || legacyFirestoreIds.length === 0) return;
+
+    const toDelete = legacyFirestoreIds.filter((id) => !cleanedLegacyIdsRef.current.has(id));
+    if (toDelete.length === 0) return;
+
+    toDelete.forEach((id) => cleanedLegacyIdsRef.current.add(id));
+    Promise.all(
+      toDelete.map((id) =>
+        deleteVideoFromFirestore(id).catch((err) => {
+          console.warn(`Aviso ao remover vídeo pré-2025 (${id}) do Firestore:`, err);
+        })
+      )
+    );
+  }, [isAdmin, authUserUid, legacyFirestoreIds]);
 
   const [isAdminModalOpen, setIsAdminModalOpen] = useState(false);
   const [showScrollTop, setShowScrollTop] = useState(false);
@@ -376,6 +408,9 @@ export default function App() {
       (error) => {
         console.warn('Firestore offline ou aviso de conexão:', error);
         setIsInitialLoading(false);
+      },
+      (legacyIds) => {
+        setLegacyFirestoreIds(legacyIds);
       }
     );
 

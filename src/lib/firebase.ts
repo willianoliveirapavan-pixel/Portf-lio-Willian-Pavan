@@ -16,6 +16,7 @@ import {
 import { getAuth, signInAnonymously } from 'firebase/auth';
 import firebaseConfig from '../../firebase-applet-config.json';
 import { VideoProject } from '../types';
+import { isVideoFrom2025OrNewer } from '../utils/dateUtils';
 
 // Inicialização segura do app Firebase
 const app = getApps().length === 0 ? initializeApp(firebaseConfig) : getApps()[0];
@@ -133,7 +134,8 @@ export function sanitizeForFirestore<T extends Record<string, any>>(obj: T): Rec
  */
 export function subscribeToVideos(
   callback: (videos: VideoProject[]) => void,
-  onError?: (error: Error) => void
+  onError?: (error: Error) => void,
+  onLegacyVideoIdsFound?: (legacyIds: string[]) => void
 ) {
   try {
     const videosRef = collection(db, VIDEOS_COLLECTION);
@@ -143,20 +145,30 @@ export function subscribeToVideos(
       { includeMetadataChanges: true },
       (snapshot) => {
         const list: VideoProject[] = [];
+        const legacyIds: string[] = [];
         snapshot.forEach((docSnapshot) => {
           const data = docSnapshot.data() as VideoProject;
-          list.push({
+          const item: VideoProject = {
             ...data,
             id: docSnapshot.id,
-          });
+          };
+          if (isVideoFrom2025OrNewer(item)) {
+            list.push(item);
+          } else {
+            legacyIds.push(docSnapshot.id);
+          }
         });
-        if (list.length > 0) {
+        if (legacyIds.length > 0 && onLegacyVideoIdsFound) {
+          onLegacyVideoIdsFound(legacyIds);
+        }
+        if (list.length > 0 || snapshot.size > 0) {
           callback(list);
         } else {
           // Se o banco estiver completamente vazio, semeia os vídeos padrão e repassa imediatamente para a UI
           import('../data/defaultVideos').then(({ defaultVideos }) => {
-            callback(defaultVideos);
-            const promises = defaultVideos.map((video) => {
+            const validDefaults = defaultVideos.filter(isVideoFrom2025OrNewer);
+            callback(validDefaults);
+            const promises = validDefaults.map((video) => {
               const videoId = video.id;
               const videoRef = doc(db, VIDEOS_COLLECTION, videoId);
               const dataToSave = sanitizeForFirestore({
