@@ -123,6 +123,18 @@ export function captureVideoFrame(
 }
 
 /**
+ * Otimiza URLs de thumbnail do YouTube para cards da grade (usa hqdefault 480x360
+ * em vez de maxresdefault/sddefault muito maiores que o necessário no card).
+ */
+export function optimizeCardThumbnailUrl(url: string): string {
+  if (!url) return url;
+  return url.replace(
+    /^(https?:\/\/(?:img\.youtube\.com|i\.ytimg\.com)\/vi\/[^/]+\/)(?:maxresdefault|sddefault)(\.(?:jpg|webp))(\?.*)?$/i,
+    '$1hqdefault$2$3'
+  );
+}
+
+/**
  * Garante que todo vídeo possua uma capa válida, seja ela personalizada,
  * do YouTube ou extraída por fallback temático.
  */
@@ -134,7 +146,7 @@ export function getGuaranteedThumbnail(
   format?: VideoFormat
 ): string {
   if (thumbnailUrl && thumbnailUrl.trim() !== '') {
-    return thumbnailUrl.trim();
+    return optimizeCardThumbnailUrl(thumbnailUrl.trim());
   }
 
   const effectiveUrl = videoUrl || embedUrl || '';

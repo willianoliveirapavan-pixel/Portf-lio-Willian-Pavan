@@ -49,26 +49,26 @@ export const Header: React.FC<HeaderProps> = ({
 
   const cleanWhatsappNumber = profile.whatsapp.replace(/\D/g, '');
   const whatsappUrl = `https://wa.me/${cleanWhatsappNumber}?text=${encodeURIComponent(
-    'Olá! Vi seu portfólio de edição de vídeo e gostaria de conversar sobre um projeto.'
+    'Olá! Vi seu portfólio de edição de vídeo e gostaria de solicitar um orçamento.'
   )}`;
 
   return (
     <>
       <header
         id="main-header"
-        className={`sticky top-0 z-40 w-full backdrop-blur-xl border-b transition-colors duration-300 ${
+        className={`sticky top-0 z-40 w-full backdrop-blur-md border-b transition-colors duration-200 ${
           isDark
-            ? 'bg-[#070911]/85 border-white/10 text-[#F5F5F5] shadow-[0_8px_30px_rgba(0,0,0,0.45)]'
-            : 'bg-white/85 border-zinc-200/80 text-zinc-900 shadow-[0_8px_30px_rgba(15,23,42,0.05)]'
+            ? 'bg-[#070911]/90 border-white/10 text-[#F5F5F5] shadow-[0_8px_30px_rgba(0,0,0,0.45)]'
+            : 'bg-white/90 border-zinc-200/80 text-zinc-900 shadow-[0_8px_30px_rgba(15,23,42,0.05)]'
         }`}
       >
         {/* Subtle top gradient hairline matching VP identity */}
         <div className="h-[2px] w-full bg-gradient-to-r from-violet-600 via-blue-500 to-emerald-400 opacity-90" />
 
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-[72px] flex items-center justify-between gap-4">
+        <div className="max-w-7xl mx-auto pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] sm:px-6 lg:px-8 min-h-[64px] sm:h-[72px] py-2 sm:py-0 flex items-center justify-between gap-2 sm:gap-4">
           {/* Logo / Nome no canto esquerdo com o emblema oficial Willian Pavan */}
           <div
-            className="flex items-center gap-3 cursor-pointer select-none group min-w-0"
+            className="flex items-center gap-2 sm:gap-3 cursor-pointer select-none group min-w-0 flex-1"
             onDoubleClick={onOpenAdminModal}
             title={
               isAdmin
@@ -82,10 +82,10 @@ export const Header: React.FC<HeaderProps> = ({
               className="group-hover:scale-105 transition-transform duration-300 rounded-xl"
             />
 
-            <div className="min-w-0">
-              <div className="flex items-center gap-2 sm:gap-2.5 flex-wrap">
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-col items-start min-[440px]:flex-row min-[440px]:items-center min-[440px]:flex-wrap gap-0.5 min-[440px]:gap-2 sm:gap-2.5 min-w-0">
                 <span
-                  className={`font-display font-extrabold tracking-tight text-sm sm:text-base uppercase whitespace-nowrap ${
+                  className={`font-display font-extrabold tracking-tight text-[clamp(0.78rem,3.4vw,1rem)] leading-[1.1] sm:leading-normal uppercase sm:whitespace-nowrap ${
                     isDark ? 'text-white' : 'text-zinc-900'
                   }`}
                 >
@@ -93,7 +93,7 @@ export const Header: React.FC<HeaderProps> = ({
                 </span>
 
                 <span
-                  className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] uppercase tracking-widest font-mono font-semibold border whitespace-nowrap ${
+                  className={`inline-flex items-center gap-1 px-2 sm:px-2.5 py-0.5 rounded-full text-[9px] sm:text-[10px] uppercase tracking-widest font-mono font-semibold border whitespace-nowrap ${
                     isDark
                       ? 'bg-emerald-500/10 text-emerald-300 border-emerald-500/25'
                       : 'bg-emerald-50 text-emerald-700 border-emerald-200/80'
@@ -202,12 +202,12 @@ export const Header: React.FC<HeaderProps> = ({
           </div>
 
           {/* Botões Mobile (Filtros + Tema + Menu Trigger) */}
-          <div className="flex items-center gap-2 md:hidden shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 md:hidden shrink-0">
             {onOpenMobileFilters && (
               <button
                 id="mobile-filters-trigger"
                 onClick={onOpenMobileFilters}
-                className={`flex items-center gap-1.5 px-3.5 py-2 rounded-full border text-xs font-rounded font-semibold transition-all ${
+                className={`flex items-center justify-center gap-1.5 min-h-[44px] px-3 sm:px-3.5 rounded-full border text-[11px] sm:text-xs font-rounded font-semibold transition-colors ${
                   activeFilterCount > 0
                     ? 'bg-gradient-to-r from-violet-600 to-blue-600 border-transparent text-white shadow-sm'
                     : isDark
@@ -216,10 +216,10 @@ export const Header: React.FC<HeaderProps> = ({
                 }`}
                 aria-label="Abrir filtros de categorias"
               >
-                <SlidersHorizontal className="w-3.5 h-3.5" />
+                <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
                 <span>Menu</span>
                 {activeFilterCount > 0 && (
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-300" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-300 shrink-0" />
                 )}
               </button>
             )}
@@ -227,7 +227,7 @@ export const Header: React.FC<HeaderProps> = ({
             <button
               id="theme-toggle-mobile-header"
               onClick={onToggleTheme}
-              className={`w-9 h-9 rounded-full border flex items-center justify-center transition-colors ${
+              className={`w-11 h-11 rounded-full border flex items-center justify-center transition-colors ${
                 isDark
                   ? 'bg-white/5 border-white/10 text-amber-300'
                   : 'bg-zinc-100 border-zinc-200 text-violet-600'
@@ -240,7 +240,7 @@ export const Header: React.FC<HeaderProps> = ({
             <button
               id="mobile-menu-trigger"
               onClick={() => setMobileMenuOpen(true)}
-              className={`w-9 h-9 rounded-full border flex items-center justify-center transition-colors ${
+              className={`w-11 h-11 rounded-full border flex items-center justify-center transition-colors ${
                 isDark
                   ? 'bg-white/5 border-white/10 text-white hover:bg-white/10'
                   : 'bg-zinc-100 border-zinc-200 text-zinc-800 hover:bg-zinc-200'
@@ -265,7 +265,7 @@ export const Header: React.FC<HeaderProps> = ({
 
           <div
             id="mobile-offcanvas-drawer"
-            className={`relative w-80 max-w-[88vw] border-l p-6 flex flex-col justify-between shadow-2xl z-10 transition-colors overflow-y-auto ${
+            className={`relative w-[90vw] max-w-[350px] border-l p-5 pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(1.25rem,env(safe-area-inset-bottom))] pr-[max(1.25rem,env(safe-area-inset-right))] flex flex-col justify-between shadow-2xl z-10 transition-colors overflow-y-auto overscroll-contain ${
               isDark
                 ? 'bg-[#090b12] border-white/10 text-white'
                 : 'bg-white border-zinc-200 text-zinc-900'
@@ -277,10 +277,10 @@ export const Header: React.FC<HeaderProps> = ({
                   isDark ? 'border-white/10' : 'border-zinc-200'
                 }`}
               >
-                <div className="flex items-center gap-2.5">
+                <div className="flex items-center gap-2.5 min-w-0">
                   <BrandLogo variant="icon" size="sm" />
                   <span
-                    className={`font-display font-bold text-sm uppercase tracking-wider ${
+                    className={`font-display font-bold text-sm uppercase tracking-wider truncate ${
                       isDark ? 'text-white' : 'text-zinc-900'
                     }`}
                   >
@@ -290,7 +290,7 @@ export const Header: React.FC<HeaderProps> = ({
                 <button
                   id="mobile-menu-close"
                   onClick={() => setMobileMenuOpen(false)}
-                  className={`p-2 rounded-full transition-colors ${
+                  className={`min-w-[44px] min-h-[44px] rounded-full flex items-center justify-center transition-colors shrink-0 ${
                     isDark
                       ? 'bg-white/5 text-white/60 hover:text-white'
                       : 'bg-zinc-100 text-zinc-600 hover:text-zinc-900'
@@ -315,7 +315,7 @@ export const Header: React.FC<HeaderProps> = ({
                       isDark ? 'text-white' : 'text-zinc-900'
                     }`}
                   >
-                    Disponível para Projetos
+                    Disponível para Edições
                   </span>
                 </div>
                 <p

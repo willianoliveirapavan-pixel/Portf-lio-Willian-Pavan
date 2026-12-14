@@ -8,6 +8,7 @@
 
   html {
     scroll-behavior: smooth;
+    overflow-x: clip;
   }
 
   body {
@@ -15,6 +16,7 @@
     letter-spacing: -0.01em;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    overflow-x: clip;
   }
 
   .font-display {
@@ -94,4 +96,14 @@
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+.cv-card-horizontal {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 340px;
+}
+
+.cv-card-vertical {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 540px;
 }

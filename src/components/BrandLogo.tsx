@@ -20,7 +20,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
   if (variant === 'icon') {
     const sizeClasses = {
       sm: 'w-8 h-8',
-      md: 'w-10 h-10',
+      md: 'w-9 h-9 sm:w-10 sm:h-10',
       lg: 'w-12 h-12',
       xl: 'w-16 h-16'
     }[size];

@@ -1,17 +1,31 @@
-import React, { useState, useEffect, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef, useCallback, lazy, Suspense } from 'react';
 import { signInAnonymously, onAuthStateChanged } from 'firebase/auth';
 import { Header } from './components/Header';
 import { SidebarFilter } from './components/SidebarFilter';
-import { CategoryFilter } from './components/CategoryFilter';
 import { VideoGrid } from './components/VideoGrid';
-import { VideoModal } from './components/VideoModal';
-import { AddVideoModal, SUBCATEGORY_SUGGESTIONS } from './components/AddVideoModal';
-import { EditVideoModal } from './components/EditVideoModal';
-import { ContactModal } from './components/ContactModal';
-import { SecurityRulesModal } from './components/SecurityRulesModal';
-import { LegalNoticeModal } from './components/LegalNoticeModal';
-import { AdminLoginModal } from './components/AdminLoginModal';
 import { Footer } from './components/Footer';
+
+const VideoModal = lazy(() =>
+  import('./components/VideoModal').then((m) => ({ default: m.VideoModal }))
+);
+const AddVideoModal = lazy(() =>
+  import('./components/AddVideoModal').then((m) => ({ default: m.AddVideoModal }))
+);
+const EditVideoModal = lazy(() =>
+  import('./components/EditVideoModal').then((m) => ({ default: m.EditVideoModal }))
+);
+const ContactModal = lazy(() =>
+  import('./components/ContactModal').then((m) => ({ default: m.ContactModal }))
+);
+const SecurityRulesModal = lazy(() =>
+  import('./components/SecurityRulesModal').then((m) => ({ default: m.SecurityRulesModal }))
+);
+const LegalNoticeModal = lazy(() =>
+  import('./components/LegalNoticeModal').then((m) => ({ default: m.LegalNoticeModal }))
+);
+const AdminLoginModal = lazy(() =>
+  import('./components/AdminLoginModal').then((m) => ({ default: m.AdminLoginModal }))
+);
 import { 
   VideoProject, 
   SortOrder, 
@@ -45,7 +59,6 @@ import {
   Film,
   Award
 } from 'lucide-react';
-import { motion, AnimatePresence } from 'motion/react';
 
 const STORAGE_KEY_THEME = 'melzita_theme_mode_v2';
 const STORAGE_KEY_PREFS = 'video_portfolio_user_preferences_v2';
@@ -241,15 +254,7 @@ export default function App() {
     return sortVideosChronologicalDesc(mergePortfolioVideos(defaultVideos));
   });
 
-  const [isInitialLoading, setIsInitialLoading] = useState(true);
-
-  // Efeito de carregamento inicial suave com Skeleton Screen
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setIsInitialLoading(false);
-    }, 600);
-    return () => clearTimeout(timer);
-  }, []);
+  const isInitialLoading = false;
 
   // Preferências do usuário com persistência
   const [selectedCategory, setSelectedCategory] = useState<string>(() => {
@@ -403,14 +408,12 @@ export default function App() {
       (firestoreVideos) => {
         const sanitized = sortVideosChronologicalDesc(mergePortfolioVideos(firestoreVideos));
         setVideos(sanitized);
-        setIsInitialLoading(false);
         try {
           localStorage.setItem(STORAGE_KEY_VIDEOS_CACHE, JSON.stringify(sanitized));
         } catch {}
       },
       (error) => {
         console.warn('Firestore offline ou aviso de conexão:', error);
-        setIsInitialLoading(false);
       },
       (legacyIds) => {
         setLegacyFirestoreIds(legacyIds);
@@ -611,7 +614,7 @@ export default function App() {
   }, [videos, selectedCategory, selectedSubcategory, formatFilter, searchQuery, sortOrder]);
 
   // Adicionar novo vídeo com persistência no Firestore (sempre no topo da lista)
-  const handleAddVideo = async (newVideo: VideoProject) => {
+  const handleAddVideo = useCallback(async (newVideo: VideoProject) => {
     const sanitizedNew = ensureVideoThumbnail(newVideo);
     setVideos((prev) => {
       const nextList = [sanitizedNew, ...prev.filter((v) => v.id !== sanitizedNew.id)];
@@ -627,10 +630,10 @@ export default function App() {
     } catch (err) {
       console.error('Erro ao salvar vídeo no Firestore:', err);
     }
-  };
+  }, []);
 
   // Atualizar vídeo existente com persistência no Firestore
-  const handleUpdateVideo = async (updatedVideo: VideoProject) => {
+  const handleUpdateVideo = useCallback(async (updatedVideo: VideoProject) => {
     const sanitizedUpdated = ensureVideoThumbnail(updatedVideo);
     setVideos((prev) => {
       const nextList = prev.map((v) => (v.id === sanitizedUpdated.id ? sanitizedUpdated : v));
@@ -641,18 +644,16 @@ export default function App() {
       }
       return nextList;
     });
-    if (selectedVideo?.id === sanitizedUpdated.id) {
-      setSelectedVideo(sanitizedUpdated);
-    }
+    setSelectedVideo((prev) => (prev?.id === sanitizedUpdated.id ? sanitizedUpdated : prev));
     try {
       await saveVideoToFirestore(sanitizedUpdated);
     } catch (err) {
       console.error('Erro ao atualizar vídeo no Firestore:', err);
     }
-  };
+  }, []);
 
   // Excluir vídeo com persistência no Firestore
-  const handleDeleteVideo = async (id: string) => {
+  const handleDeleteVideo = useCallback(async (id: string) => {
     if (defaultVideos.some((dv) => dv.id === id)) {
       addDeletedDefaultId(id);
     }
@@ -665,18 +666,26 @@ export default function App() {
       }
       return nextList;
     });
-    if (selectedVideo?.id === id) {
-      setSelectedVideo(null);
-    }
-    if (editingVideo?.id === id) {
-      setEditingVideo(null);
-    }
+    setSelectedVideo((prev) => (prev?.id === id ? null : prev));
+    setEditingVideo((prev) => (prev?.id === id ? null : prev));
     try {
       await deleteVideoFromFirestore(id);
     } catch (err) {
       console.error('Erro ao excluir vídeo do Firestore:', err);
     }
-  };
+  }, []);
+
+  const handleOpenAddModal = useCallback(() => {
+    if (isAdmin) {
+      setIsAddModalOpen(true);
+    } else {
+      setIsAdminModalOpen(true);
+    }
+  }, [isAdmin]);
+
+  const handleOpenEditVideo = useCallback((video: VideoProject) => {
+    setEditingVideo(video);
+  }, []);
 
   const cleanWhatsappNumber = profile.whatsapp.replace(/\D/g, '');
   const heroWhatsappUrl = `https://wa.me/${cleanWhatsappNumber}?text=${encodeURIComponent(
@@ -691,24 +700,15 @@ export default function App() {
           : 'bg-[#f6f8fc] text-zinc-900 selection:bg-blue-600 selection:text-white'
       }`}
     >
-      {/* Atmosfera de Estúdio Sutil (Luzes Ambientais VP) */}
-      <div className="pointer-events-none fixed inset-0 overflow-hidden z-0" aria-hidden="true">
-        <div
-          className={`absolute -top-40 -left-32 w-[520px] h-[520px] rounded-full blur-[130px] transition-opacity duration-500 ${
-            isDark ? 'bg-violet-600/20 opacity-90' : 'bg-violet-400/15 opacity-75'
-          }`}
-        />
-        <div
-          className={`absolute -top-24 right-[-120px] w-[520px] h-[520px] rounded-full blur-[140px] transition-opacity duration-500 ${
-            isDark ? 'bg-cyan-500/15 opacity-85' : 'bg-sky-400/15 opacity-75'
-          }`}
-        />
-        <div
-          className={`absolute top-[42%] left-1/2 -translate-x-1/2 w-[640px] h-[360px] rounded-full blur-[160px] transition-opacity duration-500 ${
-            isDark ? 'bg-emerald-500/10 opacity-60' : 'bg-emerald-300/15 opacity-60'
-          }`}
-        />
-      </div>
+      {/* Atmosfera de Estúdio Sutil (Gradientes Leves sem Blur Pesado na GPU) */}
+      <div
+        className={`pointer-events-none fixed inset-0 z-0 ${
+          isDark
+            ? 'bg-[radial-gradient(600px_circle_at_12%_6%,rgba(124,58,237,0.16),transparent_65%),radial-gradient(560px_circle_at_92%_10%,rgba(6,182,212,0.13),transparent_65%),radial-gradient(640px_circle_at_50%_46%,rgba(16,185,129,0.08),transparent_70%)]'
+            : 'bg-[radial-gradient(600px_circle_at_12%_6%,rgba(139,92,246,0.12),transparent_65%),radial-gradient(560px_circle_at_92%_10%,rgba(56,189,248,0.12),transparent_65%),radial-gradient(640px_circle_at_50%_46%,rgba(52,211,153,0.1),transparent_70%)]'
+        }`}
+        aria-hidden="true"
+      />
 
       {/* Cabeçalho Minimalista com suporte a tema e permissões de Admin */}
       <Header
@@ -740,7 +740,7 @@ export default function App() {
       />
 
       {/* Conteúdo Principal */}
-      <main className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 w-full flex-1 space-y-6 sm:space-y-8">
+      <main className="relative z-10 max-w-7xl mx-auto pl-[max(0.875rem,env(safe-area-inset-left))] pr-[max(0.875rem,env(safe-area-inset-right))] sm:px-6 lg:px-8 py-4 sm:py-8 w-full flex-1 space-y-5 sm:space-y-8">
         {/* HERO SHOWCASE COMPACTO & CHAMATIVO */}
         <section
           id="portfolio-hero"
@@ -750,16 +750,16 @@ export default function App() {
               : 'bg-gradient-to-br from-white via-[#f8faff] to-[#f1fbf7] border-zinc-200/90 shadow-[0_24px_60px_-22px_rgba(37,99,235,0.16)]'
           }`}
         >
-          {/* Glow interno decorativo */}
+          {/* Glow interno decorativo leve */}
           <div
-            className="pointer-events-none absolute -top-24 right-10 w-72 h-72 rounded-full blur-3xl bg-gradient-to-tr from-violet-500/20 via-cyan-400/20 to-emerald-400/20"
+            className="pointer-events-none absolute -top-20 right-6 w-80 h-80 rounded-full bg-[radial-gradient(circle,rgba(34,211,238,0.16),rgba(139,92,246,0.1)_45%,transparent_72%)]"
             aria-hidden="true"
           />
 
-          <div className="relative p-5 sm:p-7 lg:px-9 lg:py-8 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6 lg:gap-8">
+          <div className="relative p-4 sm:p-7 lg:px-9 lg:py-8 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5 sm:gap-6 lg:gap-8">
             {/* Esquerda: Identidade, Headline e CTAs */}
-            <div className="space-y-3.5 max-w-2xl">
-              <div className="flex flex-wrap items-center gap-2 text-[11px] font-mono uppercase tracking-widest">
+            <div className="space-y-3 sm:space-y-3.5 max-w-2xl min-w-0">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] sm:text-[11px] font-mono uppercase tracking-widest">
                 <span
                   className={`font-bold ${
                     isDark ? 'text-cyan-300' : 'text-blue-700'
@@ -777,7 +777,7 @@ export default function App() {
                 </span>
               </div>
 
-              <h1 className="text-2xl sm:text-3xl lg:text-[2.35rem] font-extrabold font-display tracking-tight leading-[1.12] text-balance">
+              <h1 className="text-[clamp(1.375rem,5.5vw,2.35rem)] font-extrabold font-display tracking-tight leading-[1.14] text-balance">
                 <span className={isDark ? 'text-white' : 'text-zinc-900'}>
                   Edição de vídeo com foco em{' '}
                 </span>
@@ -787,7 +787,7 @@ export default function App() {
               </h1>
 
               <p
-                className={`text-xs sm:text-sm leading-relaxed max-w-xl ${
+                className={`text-[13px] sm:text-sm leading-relaxed max-w-xl ${
                   isDark ? 'text-white/70' : 'text-zinc-600'
                 }`}
               >
@@ -795,77 +795,77 @@ export default function App() {
               </p>
 
               {/* CTAs Principais */}
-              <div className="flex flex-wrap items-center gap-3 pt-1">
+              <div className="grid grid-cols-1 min-[380px]:grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 sm:gap-3 pt-1">
                 <button
                   type="button"
                   onClick={() => {
                     setContactReferenceVideo(null);
                     setIsContactModalOpen(true);
                   }}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs uppercase tracking-wider font-bold text-white bg-gradient-to-r from-violet-600 via-blue-600 to-cyan-500 hover:from-violet-500 hover:via-blue-500 hover:to-cyan-400 shadow-[0_10px_25px_-6px_rgba(37,99,235,0.55)] hover:shadow-[0_14px_30px_-6px_rgba(6,182,212,0.6)] hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+                  className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 sm:px-5 py-2.5 rounded-full text-[11px] sm:text-xs uppercase tracking-wider font-bold text-white bg-gradient-to-r from-violet-600 via-blue-600 to-cyan-500 hover:from-violet-500 hover:via-blue-500 hover:to-cyan-400 shadow-[0_10px_25px_-6px_rgba(37,99,235,0.55)] hover:shadow-[0_14px_30px_-6px_rgba(6,182,212,0.6)] hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
                 >
-                  <Sparkles className="w-4 h-4 fill-current text-white" />
-                  <span>Solicitar Orçamento</span>
+                  <Sparkles className="w-4 h-4 fill-current text-white shrink-0" />
+                  <span className="truncate">Solicitar Orçamento</span>
                 </button>
 
                 <a
                   href={heroWhatsappUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className={`inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-xs uppercase tracking-wider font-bold border transition-all duration-200 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
+                  className={`inline-flex items-center justify-center gap-2 min-h-[44px] px-4 sm:px-5 py-2.5 rounded-full text-[11px] sm:text-xs uppercase tracking-wider font-bold border transition-all duration-200 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
                     isDark
                       ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35 hover:bg-emerald-500/25'
                       : 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100 shadow-xs'
                   }`}
                 >
-                  <MessageSquare className="w-4 h-4 text-emerald-500" />
-                  <span>WhatsApp Direto</span>
+                  <MessageSquare className="w-4 h-4 text-emerald-500 shrink-0" />
+                  <span className="truncate">WhatsApp Direto</span>
                 </a>
               </div>
             </div>
 
             {/* Direita: Estatísticas em Grade Limpa */}
-            <div className="grid grid-cols-3 gap-2.5 sm:gap-3.5 shrink-0 lg:w-[370px]">
+            <div className="grid grid-cols-3 gap-2 sm:gap-3.5 shrink-0 lg:w-[370px]">
               <div
-                className={`p-3.5 sm:p-4 rounded-2xl border backdrop-blur-md transition-colors ${
+                className={`p-2.5 sm:p-4 rounded-2xl border transition-colors min-w-0 flex flex-col justify-between ${
                   isDark
                     ? 'bg-white/[0.04] border-white/10'
-                    : 'bg-white/85 border-zinc-200/80 shadow-xs'
+                    : 'bg-white/95 border-zinc-200/80 shadow-xs'
                 }`}
               >
-                <div className="flex items-center gap-1.5 mb-1">
-                  <Film className={`w-3.5 h-3.5 ${isDark ? 'text-cyan-400' : 'text-blue-600'}`} />
+                <div className="flex items-center gap-1 sm:gap-1.5 mb-1 min-w-0">
+                  <Film className={`w-3.5 h-3.5 shrink-0 ${isDark ? 'text-cyan-400' : 'text-blue-600'}`} />
                   <span
-                    className={`text-[10px] font-mono uppercase tracking-wider ${
+                    className={`text-[9px] sm:text-[10px] font-mono uppercase tracking-wider truncate ${
                       isDark ? 'text-white/50' : 'text-zinc-500'
                     }`}
                   >
-                    Projetos
+                    Vídeos
                   </span>
                 </div>
                 <p
-                  className={`text-xl sm:text-2xl font-extrabold font-display tabular-nums ${
+                  className={`text-[clamp(1.125rem,4.5vw,1.5rem)] font-extrabold font-display tabular-nums leading-tight ${
                     isDark ? 'text-white' : 'text-zinc-900'
                   }`}
                 >
                   {videos.length}
                 </p>
-                <p className={`text-[10.5px] mt-0.5 ${isDark ? 'text-white/60' : 'text-zinc-600'}`}>
-                  vídeos publicados
+                <p className={`text-[9.5px] sm:text-[10.5px] leading-tight mt-0.5 ${isDark ? 'text-white/60' : 'text-zinc-600'}`}>
+                  publicados
                 </p>
               </div>
 
               <div
-                className={`p-3.5 sm:p-4 rounded-2xl border backdrop-blur-md transition-colors ${
+                className={`p-2.5 sm:p-4 rounded-2xl border transition-colors min-w-0 flex flex-col justify-between ${
                   isDark
                     ? 'bg-white/[0.04] border-white/10'
-                    : 'bg-white/85 border-zinc-200/80 shadow-xs'
+                    : 'bg-white/95 border-zinc-200/80 shadow-xs'
                 }`}
               >
-                <div className="flex items-center gap-1.5 mb-1">
-                  <Award className={`w-3.5 h-3.5 ${isDark ? 'text-violet-400' : 'text-violet-600'}`} />
+                <div className="flex items-center gap-1 sm:gap-1.5 mb-1 min-w-0">
+                  <Award className={`w-3.5 h-3.5 shrink-0 ${isDark ? 'text-violet-400' : 'text-violet-600'}`} />
                   <span
-                    className={`text-[10px] font-mono uppercase tracking-wider ${
+                    className={`text-[9px] sm:text-[10px] font-mono uppercase tracking-wider truncate ${
                       isDark ? 'text-white/50' : 'text-zinc-500'
                     }`}
                   >
@@ -873,31 +873,31 @@ export default function App() {
                   </span>
                 </div>
                 <p
-                  className={`text-xl sm:text-2xl font-extrabold font-display tabular-nums ${
+                  className={`text-[clamp(1.125rem,4.5vw,1.5rem)] font-extrabold font-display tabular-nums leading-tight ${
                     isDark ? 'text-white' : 'text-zinc-900'
                   }`}
                 >
                   10+
                 </p>
-                <p className={`text-[10.5px] mt-0.5 ${isDark ? 'text-white/60' : 'text-zinc-600'}`}>
-                  anos de edição
+                <p className={`text-[9.5px] sm:text-[10.5px] leading-tight mt-0.5 ${isDark ? 'text-white/60' : 'text-zinc-600'}`}>
+                  anos edição
                 </p>
               </div>
 
               <button
                 type="button"
                 onClick={() => setIsLegalNoticeModalOpen(true)}
-                className={`text-left p-3.5 sm:p-4 rounded-2xl border backdrop-blur-md transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
+                className={`text-left p-2.5 sm:p-4 rounded-2xl border transition-colors min-w-0 flex flex-col justify-between focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
                   isDark
                     ? 'bg-emerald-500/[0.07] border-emerald-500/25 hover:border-emerald-400/50'
-                    : 'bg-emerald-50/75 border-emerald-200/80 hover:border-emerald-300 shadow-xs'
+                    : 'bg-emerald-50/90 border-emerald-200/80 hover:border-emerald-300 shadow-xs'
                 }`}
                 title="Ler Termo de Autoria 100% Própria"
               >
-                <div className="flex items-center gap-1.5 mb-1">
-                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-500" />
+                <div className="flex items-center gap-1 sm:gap-1.5 mb-1 min-w-0">
+                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
                   <span
-                    className={`text-[10px] font-mono uppercase tracking-wider ${
+                    className={`text-[9px] sm:text-[10px] font-mono uppercase tracking-wider truncate ${
                       isDark ? 'text-emerald-300/80' : 'text-emerald-700'
                     }`}
                   >
@@ -905,14 +905,14 @@ export default function App() {
                   </span>
                 </div>
                 <p
-                  className={`text-xl sm:text-2xl font-extrabold font-display tabular-nums ${
+                  className={`text-[clamp(1.125rem,4.5vw,1.5rem)] font-extrabold font-display tabular-nums leading-tight ${
                     isDark ? 'text-emerald-300' : 'text-emerald-700'
                   }`}
                 >
                   100%
                 </p>
-                <p className={`text-[10.5px] mt-0.5 ${isDark ? 'text-white/65' : 'text-zinc-600'}`}>
-                  edição própria
+                <p className={`text-[9.5px] sm:text-[10.5px] leading-tight mt-0.5 ${isDark ? 'text-white/65' : 'text-zinc-600'}`}>
+                  própria
                 </p>
               </button>
             </div>
@@ -949,7 +949,7 @@ export default function App() {
           <div className="flex-1 w-full min-w-0 space-y-5">
             {/* Barra rápida de status/filtro ativo em telas menores */}
             <div
-              className={`flex items-center justify-between lg:hidden p-3 rounded-2xl border ${
+              className={`flex items-center justify-between gap-2 lg:hidden p-2.5 sm:p-3 rounded-2xl border ${
                 isDark
                   ? 'bg-[#0b0e17]/80 border-white/10'
                   : 'bg-white/90 border-zinc-200 shadow-xs'
@@ -958,17 +958,17 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setIsMobileFiltersOpen(true)}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-rounded font-bold text-white bg-gradient-to-r from-violet-600 via-blue-600 to-cyan-500 shadow-sm"
+                className="inline-flex items-center gap-2 min-h-[44px] max-w-[68%] min-w-0 px-3.5 sm:px-4 py-2 rounded-full text-xs font-rounded font-bold text-white bg-gradient-to-r from-violet-600 via-blue-600 to-cyan-500 shadow-sm"
               >
-                <SlidersHorizontal className="w-3.5 h-3.5" />
-                <span>
+                <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">
                   {selectedCategory}
                   {selectedSubcategory !== 'Todas' ? ` › ${selectedSubcategory}` : ''}
                 </span>
               </button>
 
               <span
-                className={`text-xs font-mono tabular-nums font-semibold px-3 py-1 rounded-full ${
+                className={`text-[11px] sm:text-xs font-mono tabular-nums font-semibold px-3 py-1.5 rounded-full shrink-0 whitespace-nowrap ${
                   isDark
                     ? 'bg-white/[0.06] text-emerald-300 border border-white/10'
                     : 'bg-zinc-100 text-zinc-700 border border-zinc-200'
@@ -984,17 +984,12 @@ export default function App() {
               videos={filteredAndSortedVideos}
               allVideos={videos}
               selectedCategory={selectedCategory}
+              filterResetKey={`${selectedCategory}|${selectedSubcategory}|${formatFilter}|${searchQuery}|${sortOrder}`}
               onSelectVideo={setSelectedVideo}
-              onEditVideo={isAdmin ? (video) => setEditingVideo(video) : undefined}
+              onEditVideo={isAdmin ? handleOpenEditVideo : undefined}
               onDeleteVideo={isAdmin ? handleDeleteVideo : undefined}
               sortOrder={sortOrder}
-              onOpenAddModal={() => {
-                if (isAdmin) {
-                  setIsAddModalOpen(true);
-                } else {
-                  setIsAdminModalOpen(true);
-                }
-              }}
+              onOpenAddModal={handleOpenAddModal}
               isLoading={isInitialLoading}
               theme={theme}
               isAdmin={isAdmin}
@@ -1014,7 +1009,7 @@ export default function App() {
           />
 
           <div
-            className={`relative w-80 max-w-[88vw] h-full p-5 flex flex-col justify-between shadow-2xl z-10 overflow-y-auto transition-colors rounded-r-3xl ${
+            className={`relative w-[90vw] max-w-[360px] h-full p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] flex flex-col justify-between shadow-2xl z-10 overflow-y-auto overscroll-contain transition-colors rounded-r-3xl ${
               isDark
                 ? 'bg-[#090b12] border-r border-white/10 text-white'
                 : 'bg-[#f8faff] border-r border-zinc-200 text-zinc-900'
@@ -1031,7 +1026,7 @@ export default function App() {
                 </span>
                 <button
                   onClick={() => setIsMobileFiltersOpen(false)}
-                  className={`p-2 rounded-full transition-colors ${
+                  className={`min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full transition-colors ${
                     isDark
                       ? 'bg-white/5 text-white/70 hover:text-white'
                       : 'bg-white text-zinc-700 border border-zinc-200 hover:text-zinc-950'
@@ -1067,7 +1062,7 @@ export default function App() {
             </div>
 
             <div
-              className={`pt-4 mt-6 border-t ${
+              className={`pt-4 mt-5 border-t ${
                 isDark ? 'border-white/10' : 'border-zinc-200'
               }`}
             >
@@ -1077,7 +1072,7 @@ export default function App() {
                   setIsMobileFiltersOpen(false);
                   window.scrollTo({ top: 0, behavior: 'smooth' });
                 }}
-                className="w-full py-3 rounded-full text-xs font-rounded font-bold uppercase tracking-wider text-white bg-gradient-to-r from-violet-600 via-blue-600 to-cyan-500 shadow-lg shadow-blue-500/25 transition-all"
+                className="w-full min-h-[46px] py-3 rounded-full text-xs font-rounded font-bold uppercase tracking-wider text-white bg-gradient-to-r from-violet-600 via-blue-600 to-cyan-500 shadow-lg shadow-blue-500/25 transition-all"
               >
                 Ver {filteredAndSortedVideos.length} Vídeos
               </button>
@@ -1100,92 +1095,101 @@ export default function App() {
         onOpenAdminModal={() => setIsAdminModalOpen(true)}
       />
 
-      {/* Modais da Aplicação */}
-      <VideoModal
-        video={selectedVideo}
-        onClose={() => setSelectedVideo(null)}
-        onEditVideo={isAdmin ? (video) => setEditingVideo(video) : undefined}
-        onDeleteVideo={isAdmin ? handleDeleteVideo : undefined}
-        onOpenContactModal={(referenceVideo) => {
-          setSelectedVideo(null);
-          setContactReferenceVideo(referenceVideo || selectedVideo || null);
-          setIsContactModalOpen(true);
-        }}
-        theme={theme}
-      />
+      {/* Modais da Aplicação (carregados sob demanda) */}
+      <Suspense fallback={null}>
+        {selectedVideo && (
+          <VideoModal
+            video={selectedVideo}
+            onClose={() => setSelectedVideo(null)}
+            onEditVideo={isAdmin ? handleOpenEditVideo : undefined}
+            onDeleteVideo={isAdmin ? handleDeleteVideo : undefined}
+            onOpenContactModal={(referenceVideo) => {
+              setSelectedVideo(null);
+              setContactReferenceVideo(referenceVideo || selectedVideo || null);
+              setIsContactModalOpen(true);
+            }}
+            theme={theme}
+          />
+        )}
 
-      <EditVideoModal
-        video={editingVideo}
-        isOpen={Boolean(editingVideo)}
-        onClose={() => setEditingVideo(null)}
-        onUpdateVideo={handleUpdateVideo}
-        onDeleteVideo={isAdmin ? handleDeleteVideo : undefined}
-        existingCategories={categories}
-        theme={theme}
-      />
+        {Boolean(editingVideo) && (
+          <EditVideoModal
+            video={editingVideo}
+            isOpen={Boolean(editingVideo)}
+            onClose={() => setEditingVideo(null)}
+            onUpdateVideo={handleUpdateVideo}
+            onDeleteVideo={isAdmin ? handleDeleteVideo : undefined}
+            existingCategories={categories}
+            theme={theme}
+          />
+        )}
 
-      <AddVideoModal
-        isOpen={isAddModalOpen}
-        onClose={() => setIsAddModalOpen(false)}
-        onAddVideo={handleAddVideo}
-        existingCategories={categories}
-        existingVideos={videos}
-        theme={theme}
-      />
+        {isAddModalOpen && (
+          <AddVideoModal
+            isOpen={isAddModalOpen}
+            onClose={() => setIsAddModalOpen(false)}
+            onAddVideo={handleAddVideo}
+            existingCategories={categories}
+            existingVideos={videos}
+            theme={theme}
+          />
+        )}
 
-      <ContactModal
-        isOpen={isContactModalOpen}
-        onClose={() => {
-          setIsContactModalOpen(false);
-          setContactReferenceVideo(null);
-        }}
-        referenceVideo={contactReferenceVideo}
-        profile={profile}
-        theme={theme}
-      />
+        {isContactModalOpen && (
+          <ContactModal
+            isOpen={isContactModalOpen}
+            onClose={() => {
+              setIsContactModalOpen(false);
+              setContactReferenceVideo(null);
+            }}
+            referenceVideo={contactReferenceVideo}
+            profile={profile}
+            theme={theme}
+          />
+        )}
 
-      <SecurityRulesModal
-        isOpen={isSecurityModalOpen}
-        onClose={() => setIsSecurityModalOpen(false)}
-        theme={theme}
-      />
+        {isSecurityModalOpen && (
+          <SecurityRulesModal
+            isOpen={isSecurityModalOpen}
+            onClose={() => setIsSecurityModalOpen(false)}
+            theme={theme}
+          />
+        )}
 
-      <LegalNoticeModal
-        isOpen={isLegalNoticeModalOpen}
-        onClose={() => setIsLegalNoticeModalOpen(false)}
-        profile={profile}
-        theme={theme}
-      />
+        {isLegalNoticeModalOpen && (
+          <LegalNoticeModal
+            isOpen={isLegalNoticeModalOpen}
+            onClose={() => setIsLegalNoticeModalOpen(false)}
+            profile={profile}
+            theme={theme}
+          />
+        )}
 
-      <AdminLoginModal
-        isOpen={isAdminModalOpen}
-        onClose={() => setIsAdminModalOpen(false)}
-        isAdmin={isAdmin}
-        onLoginSuccess={handleLoginAdminSuccess}
-        onLogout={handleLogoutAdmin}
-        theme={theme}
-      />
+        {isAdminModalOpen && (
+          <AdminLoginModal
+            isOpen={isAdminModalOpen}
+            onClose={() => setIsAdminModalOpen(false)}
+            isAdmin={isAdmin}
+            onLoginSuccess={handleLoginAdminSuccess}
+            onLogout={handleLogoutAdmin}
+            theme={theme}
+          />
+        )}
+      </Suspense>
 
       {/* Botão Flutuante de Voltar ao Topo */}
-      <AnimatePresence>
-        {showScrollTop && (
-          <motion.button
-            key="scroll-to-top"
-            initial={{ opacity: 0, scale: 0.85, y: 16 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.85, y: 16 }}
-            whileHover={{ scale: 1.06 }}
-            whileTap={{ scale: 0.95 }}
-            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-            id="floating-scroll-to-top"
-            className="fixed bottom-6 right-6 z-50 flex items-center justify-center w-12 h-12 rounded-full cursor-pointer text-white bg-gradient-to-tr from-violet-600 via-blue-600 to-cyan-500 shadow-[0_12px_28px_-6px_rgba(37,99,235,0.6)] border border-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
-            title="Voltar ao Topo"
-            aria-label="Voltar ao Topo"
-          >
-            <ArrowUp className="w-5 h-5" />
-          </motion.button>
-        )}
-      </AnimatePresence>
+      {showScrollTop && (
+        <button
+          type="button"
+          onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+          id="floating-scroll-to-top"
+          className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-[max(1rem,env(safe-area-inset-right))] sm:bottom-6 sm:right-6 z-40 flex items-center justify-center w-11 h-11 sm:w-12 sm:h-12 rounded-full cursor-pointer text-white bg-gradient-to-tr from-violet-600 via-blue-600 to-cyan-500 shadow-[0_12px_28px_-6px_rgba(37,99,235,0.6)] border border-white/20 transition-transform duration-200 hover:scale-105 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
+          title="Voltar ao Topo"
+          aria-label="Voltar ao Topo"
+        >
+          <ArrowUp className="w-5 h-5" />
+        </button>
+      )}
     </div>
   );
 }

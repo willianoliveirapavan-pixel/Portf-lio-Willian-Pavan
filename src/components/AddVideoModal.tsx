@@ -16,7 +16,6 @@ import {
   Upload,
   FileVideo,
   AlertCircle,
-  ShieldCheck,
   Database,
   Clock
 } from 'lucide-react';
@@ -79,8 +78,6 @@ export const AddVideoModal: React.FC<AddVideoModalProps> = ({
   });
   const [duration, setDuration] = useState('');
   const [description, setDescription] = useState('');
-  const [proofUrl, setProofUrl] = useState(''); // Comprovação de autoria (projeto drive/link)
-  const [proofFormat, setProofFormat] = useState<VideoFormat>('horizontal'); // Formato da comprovação (projeto)
   const [toolsInput, setToolsInput] = useState('Premiere Pro, After Effects');
   const [tagsInput, setTagsInput] = useState('Retenção, Sound Design, Color Grading');
   const [customThumbnail, setCustomThumbnail] = useState('');
@@ -305,8 +302,6 @@ export const AddVideoModal: React.FC<AddVideoModalProps> = ({
       duration: duration.trim() || (format === 'vertical' ? '00:45' : '05:30'),
       clientName: clientName.trim() || '',
       description: description.trim() || '',
-      proofUrl: proofUrl.trim() || undefined,
-      proofFormat: proofUrl.trim() ? proofFormat : undefined,
       tools: tools.length > 0 ? tools : ['Premiere Pro', 'After Effects'],
       tags: tags.length > 0 ? tags : ['Edição Dinâmica', 'Sound Design'],
       createdAt: new Date().toISOString(),
@@ -331,7 +326,6 @@ export const AddVideoModal: React.FC<AddVideoModalProps> = ({
         setTitle('');
         setSubcategory('');
         setDescription('');
-        setProofUrl('');
         setClientName(localStorage.getItem('melzita_last_client_name') || '');
         setCustomThumbnail('');
       }, 500);
@@ -451,7 +445,7 @@ export const AddVideoModal: React.FC<AddVideoModalProps> = ({
                   Vídeo Publicado com Sucesso!
                 </h3>
                 <p className={`text-[11px] font-mono ${isDark ? 'text-white/60' : 'text-zinc-500'}`}>
-                  O projeto foi gravado e já está visível no topo do portfólio.
+                  O vídeo foi gravado e já está visível no topo do portfólio.
                 </p>
               </div>
             </div>
@@ -1077,85 +1071,7 @@ export const AddVideoModal: React.FC<AddVideoModalProps> = ({
             />
           </div>
 
-          {/* Link de Comprovação de Autoria */}
-          <div>
-            <label
-              className={`block font-mono uppercase tracking-wider text-[11px] font-medium mb-1.5 flex items-center justify-between ${
-                isDark ? 'text-white/80' : 'text-zinc-700'
-              }`}
-            >
-              <span className="flex items-center gap-1.5">
-                <ShieldCheck className="w-3.5 h-3.5 text-emerald-500 animate-pulse" />
-                <span>Link de Comprovação de Autoria (Opcional)</span>
-              </span>
-              <span className={`text-[9px] font-mono lowercase ${isDark ? 'text-white/40' : 'text-zinc-400'}`}>
-                ex: Google Drive com gravação da timeline / projeto
-              </span>
-            </label>
-            <input
-              type="text"
-              placeholder="Ex: https://drive.google.com/file/d/... ou link do vídeo provando a autoria"
-              value={proofUrl || ''}
-              onChange={(e) => setProofUrl(e.target.value)}
-              className={`w-full px-4 py-2.5 border rounded-xl font-mono transition-colors focus:outline-none ${
-                isDark
-                  ? 'bg-white/5 border-white/10 text-white placeholder-white/30 focus:border-white/40'
-                  : 'bg-zinc-50 border-zinc-300 text-zinc-900 placeholder-zinc-400 focus:border-zinc-700'
-              }`}
-            />
-          </div>
-
-          {/* Formato da Comprovação / Projeto */}
-          {proofUrl.trim() && (
-            <div className="space-y-1.5">
-              <label
-                className={`block font-mono uppercase tracking-wider text-[11px] font-medium ${
-                  isDark ? 'text-white/80' : 'text-zinc-700'
-                }`}
-              >
-                Formato do Vídeo da Comprovação (Projeto)
-              </label>
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setProofFormat('horizontal')}
-                  className={`flex items-center justify-center gap-2 py-2 px-3 rounded-full border text-[11px] font-mono uppercase transition-all cursor-pointer ${
-                    proofFormat === 'horizontal'
-                      ? isDark
-                        ? 'bg-white text-black border-white font-bold shadow-xs'
-                        : 'bg-zinc-900 text-white border-zinc-900 font-bold shadow-xs'
-                      : isDark
-                      ? 'bg-white/5 hover:bg-white/10 text-white/70 border-white/10'
-                      : 'bg-zinc-100 hover:bg-zinc-200 text-zinc-700 border-zinc-200 shadow-2xs'
-                  }`}
-                >
-                  <Monitor className="w-3.5 h-3.5" />
-                  <span>Horizontal (16:9)</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setProofFormat('vertical')}
-                  className={`flex items-center justify-center gap-2 py-2 px-3 rounded-full border text-[11px] font-mono uppercase transition-all cursor-pointer ${
-                    proofFormat === 'vertical'
-                      ? isDark
-                        ? 'bg-white text-black border-white font-bold shadow-xs'
-                        : 'bg-zinc-900 text-white border-zinc-900 font-bold shadow-xs'
-                      : isDark
-                      ? 'bg-white/5 hover:bg-white/10 text-white/70 border-white/10'
-                      : 'bg-zinc-100 hover:bg-zinc-200 text-zinc-700 border-zinc-200 shadow-2xs'
-                  }`}
-                >
-                  <Smartphone className="w-3.5 h-3.5" />
-                  <span>Vertical (9:16)</span>
-                </button>
-              </div>
-              <p className={`text-[9px] font-mono leading-relaxed ${isDark ? 'text-white/40' : 'text-zinc-400'}`}>
-                Selecione o formato correspondente ao vídeo de comprovação. A aba "Projeto" se adaptará automaticamente a este formato.
-              </p>
-            </div>
-          )}
-
-          {/* Descrição do Projeto */}
+          {/* Descrição do Trabalho de Edição */}
           <div>
             <label
               className={`block font-mono uppercase tracking-wider text-[11px] font-medium mb-1.5 ${
@@ -1166,7 +1082,7 @@ export const AddVideoModal: React.FC<AddVideoModalProps> = ({
             </label>
             <textarea
               rows={3}
-              placeholder="Descreva o ritmo, retenção, efeitos especiais ou desafios superados neste projeto..."
+              placeholder="Descreva o ritmo, retenção, efeitos especiais ou desafios superados nesta edição..."
               value={description || ''}
               onChange={(e) => setDescription(e.target.value)}
               className={`w-full px-4 py-2.5 border rounded-xl transition-colors resize-none focus:outline-none ${

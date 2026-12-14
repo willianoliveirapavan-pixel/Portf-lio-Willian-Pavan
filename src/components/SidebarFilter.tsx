@@ -175,10 +175,10 @@ export const SidebarFilter: React.FC<SidebarFilterProps> = ({
     >
       {/* 1. PAINEL DE BUSCA PREMIUM */}
       <div
-        className={`p-3 rounded-3xl border backdrop-blur-xl transition-all ${
+        className={`p-3 rounded-3xl border transition-colors ${
           isDark
-            ? 'bg-[#0b0e17]/80 border-white/10 shadow-[0_12px_32px_-12px_rgba(0,0,0,0.75)]'
-            : 'bg-white/90 border-zinc-200/80 shadow-[0_12px_32px_-14px_rgba(15,23,42,0.08)]'
+            ? 'bg-[#0b0e17]/95 border-white/10 shadow-[0_12px_32px_-12px_rgba(0,0,0,0.75)]'
+            : 'bg-white border-zinc-200/80 shadow-[0_12px_32px_-14px_rgba(15,23,42,0.08)]'
         }`}
       >
         <div className="flex items-center justify-between px-1 mb-2">
@@ -206,7 +206,9 @@ export const SidebarFilter: React.FC<SidebarFilterProps> = ({
         </div>
 
         <div
-          className={`relative flex items-center rounded-2xl border transition-all duration-200 h-10 px-3 ${
+          className={`relative flex items-center rounded-2xl border transition-all duration-200 ${
+            isMobileDrawer ? 'min-h-[44px]' : 'h-10'
+          } px-3 ${
             isSearchFocused
               ? isDark
                 ? 'bg-[#111626] border-cyan-400/60 ring-2 ring-cyan-500/20'
@@ -233,7 +235,7 @@ export const SidebarFilter: React.FC<SidebarFilterProps> = ({
             onFocus={() => setIsSearchFocused(true)}
             onBlur={() => setIsSearchFocused(false)}
             onChange={handleSearchInputChange}
-            className={`w-full text-xs font-rounded bg-transparent focus:outline-none placeholder:text-xs ${
+            className={`w-full text-base lg:text-xs font-rounded bg-transparent focus:outline-none placeholder:text-xs ${
               isDark
                 ? 'text-white placeholder-white/35'
                 : 'text-zinc-900 placeholder-zinc-400'
@@ -243,12 +245,12 @@ export const SidebarFilter: React.FC<SidebarFilterProps> = ({
             <button
               type="button"
               onClick={() => onSearchChange('')}
-              className={`p-1 rounded-full transition-colors ${
+              className={`min-w-[36px] min-h-[36px] flex items-center justify-center rounded-full transition-colors ${
                 isDark ? 'text-white/50 hover:text-white hover:bg-white/10' : 'text-zinc-400 hover:text-zinc-900 hover:bg-zinc-200/70'
               }`}
               aria-label="Limpar busca"
             >
-              <X className="w-3 h-3" />
+              <X className="w-3.5 h-3.5" />
             </button>
           ) : (
             <kbd
@@ -264,12 +266,12 @@ export const SidebarFilter: React.FC<SidebarFilterProps> = ({
         </div>
       </div>
 
-      {/* 2. MENU LATERAL DE CATEGORIAS COM PAINEL GLASS */}
+      {/* 2. MENU LATERAL DE CATEGORIAS */}
       <div
-        className={`p-3 rounded-3xl border backdrop-blur-xl transition-all ${
+        className={`p-3 rounded-3xl border transition-colors ${
           isDark
-            ? 'bg-[#0b0e17]/80 border-white/10 shadow-[0_14px_36px_-12px_rgba(0,0,0,0.75)]'
-            : 'bg-white/90 border-zinc-200/80 shadow-[0_14px_36px_-14px_rgba(15,23,42,0.08)]'
+            ? 'bg-[#0b0e17]/95 border-white/10 shadow-[0_14px_36px_-12px_rgba(0,0,0,0.75)]'
+            : 'bg-white border-zinc-200/80 shadow-[0_14px_36px_-14px_rgba(15,23,42,0.08)]'
         }`}
       >
         <div
@@ -330,7 +332,9 @@ export const SidebarFilter: React.FC<SidebarFilterProps> = ({
                       }
                     }
                   }}
-                  className={`group relative flex items-center justify-between rounded-2xl px-3 py-2 text-xs font-rounded transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 ${
+                  className={`group relative flex items-center justify-between rounded-2xl px-3 ${
+                    isMobileDrawer ? 'min-h-[44px] py-2.5' : 'py-2'
+                  } text-xs font-rounded transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 ${
                     isSelected
                       ? 'bg-gradient-to-r from-violet-600 via-blue-600 to-cyan-500 text-white font-bold shadow-[0_10px_22px_-8px_rgba(37,99,235,0.65)]'
                       : isDark
@@ -491,10 +495,10 @@ export const SidebarFilter: React.FC<SidebarFilterProps> = ({
 
       {/* 3. ORDENAÇÃO COM ESTILO MODERNO */}
       <div
-        className={`p-3 rounded-3xl border backdrop-blur-xl transition-all flex items-center justify-between gap-2 ${
+        className={`p-3 rounded-3xl border transition-colors flex items-center justify-between gap-2 ${
           isDark
-            ? 'bg-[#0b0e17]/80 border-white/10 shadow-[0_10px_28px_-12px_rgba(0,0,0,0.7)]'
-            : 'bg-white/90 border-zinc-200/80 shadow-[0_10px_28px_-14px_rgba(15,23,42,0.08)]'
+            ? 'bg-[#0b0e17]/95 border-white/10 shadow-[0_10px_28px_-12px_rgba(0,0,0,0.7)]'
+            : 'bg-white border-zinc-200/80 shadow-[0_10px_28px_-14px_rgba(15,23,42,0.08)]'
         }`}
       >
         <span
@@ -515,7 +519,9 @@ export const SidebarFilter: React.FC<SidebarFilterProps> = ({
                 : 'chronological_asc'
             )
           }
-          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-rounded font-semibold transition-all border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 ${
+          className={`inline-flex items-center gap-1.5 px-3 ${
+            isMobileDrawer ? 'min-h-[40px]' : 'py-1.5'
+          } rounded-full text-[11px] font-rounded font-semibold transition-all border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-500 ${
             isDark
               ? 'bg-white/[0.06] border-white/15 text-white hover:bg-white/10 hover:border-cyan-400/40'
               : 'bg-zinc-50 border-zinc-200 text-zinc-800 hover:bg-zinc-100 hover:border-blue-300'

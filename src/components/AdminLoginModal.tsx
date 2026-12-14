@@ -189,7 +189,7 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({
                     Acesso de Administrador Ativo
                   </p>
                   <p className="leading-relaxed opacity-90">
-                    Você pode adicionar novos vídeos, editar títulos/links e excluir projetos do seu portfólio. Visitantes normais não enxergam esses botões de alteração.
+                    Você pode adicionar novos vídeos, editar títulos/links e excluir vídeos do seu portfólio. Visitantes normais não enxergam esses botões de alteração.
                   </p>
                 </div>
               </div>

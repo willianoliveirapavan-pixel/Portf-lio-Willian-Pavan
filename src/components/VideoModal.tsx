@@ -8,8 +8,7 @@ import {
   Share2,
   Trash2,
   Pencil,
-  ExternalLink,
-  ShieldCheck
+  ExternalLink
 } from 'lucide-react';
 import { VideoProject, ThemeMode } from '../types';
 import { formatDateStrict } from '../utils/dateUtils';
@@ -41,20 +40,16 @@ export const VideoModal: React.FC<VideoModalProps> = ({
 }) => {
   const [copied, setCopied] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const [activeTab, setActiveTab] = useState<'result' | 'project'>('result');
   const [thumbSrc, setThumbSrc] = useState<string>('');
-  const [proofFrameSrc, setProofFrameSrc] = useState<string>('');
   const isDark = theme === 'dark';
 
   useEffect(() => {
     setConfirmDelete(false);
-    setActiveTab('result');
   }, [video]);
 
   useEffect(() => {
     if (!video) {
       setThumbSrc('');
-      setProofFrameSrc('');
       return;
     }
     const initialThumb = getGuaranteedThumbnail(
@@ -78,36 +73,6 @@ export const VideoModal: React.FC<VideoModalProps> = ({
           })
           .catch(() => {});
       }
-    }
-
-    // Extrair e capturar frame exclusivo do vídeo de comprovação/projeto (sem usar a thumb do resultado)
-    if (video.proofUrl && video.proofUrl.trim() !== '') {
-      const proofUrl = video.proofUrl.trim();
-      const proofYtId = extractYouTubeId(proofUrl);
-      if (proofYtId) {
-        setProofFrameSrc(`https://img.youtube.com/vi/${proofYtId}/hqdefault.jpg`);
-      } else if (
-        proofUrl.toLowerCase().includes('.mp4') ||
-        proofUrl.toLowerCase().includes('.webm') ||
-        proofUrl.toLowerCase().includes('.mov') ||
-        proofUrl.toLowerCase().includes('.m4v')
-      ) {
-        if (capturedFrameCache.has(proofUrl)) {
-          setProofFrameSrc(capturedFrameCache.get(proofUrl)!);
-        } else {
-          captureVideoFrame(proofUrl, 1.0)
-            .then((capturedFrame) => {
-              if (capturedFrame) setProofFrameSrc(capturedFrame);
-            })
-            .catch(() => {
-              setProofFrameSrc('');
-            });
-        }
-      } else {
-        setProofFrameSrc('');
-      }
-    } else {
-      setProofFrameSrc('');
     }
   }, [video]);
 
@@ -133,11 +98,7 @@ export const VideoModal: React.FC<VideoModalProps> = ({
 
   if (!video) return null;
 
-  const isProjectTab = activeTab === 'project';
-  const currentFormat = isProjectTab 
-    ? (video.proofFormat || 'horizontal') 
-    : video.format;
-  const isVertical = currentFormat === 'vertical';
+  const isVertical = video.format === 'vertical';
   const formattedDate = formatDateStrict(video.date);
 
   const handleCopyLink = () => {
@@ -240,106 +201,17 @@ export const VideoModal: React.FC<VideoModalProps> = ({
 
         {/* Corpo do Modal: Player de Vídeo Customizado do Site e Detalhes */}
         <div className="overflow-y-auto flex-1 p-4 sm:p-6 space-y-6">
-          
-          {/* Seletor de Abas acima do player (Resultado vs Projeto) */}
-          <div className={`inline-flex rounded-full border p-1 gap-1 ${isDark ? 'border-white/10 bg-white/5' : 'border-zinc-200 bg-zinc-100'}`}>
-            <button
-              onClick={() => setActiveTab('result')}
-              className={`flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-mono uppercase tracking-wider transition-all ${
-                activeTab === 'result'
-                  ? isDark
-                    ? 'bg-white text-black font-bold shadow-xs'
-                    : 'bg-white text-zinc-900 font-bold shadow-xs border border-zinc-200/60'
-                  : isDark
-                  ? 'text-white/60 hover:text-white'
-                  : 'text-zinc-600 hover:text-zinc-900'
-              }`}
-            >
-              <Layers className="w-3.5 h-3.5" />
-              <span>Resultado</span>
-            </button>
-            <button
-              onClick={() => setActiveTab('project')}
-              className={`flex items-center gap-2 px-4 py-1.5 rounded-full text-xs font-mono uppercase tracking-wider transition-all ${
-                activeTab === 'project'
-                  ? isDark
-                    ? 'bg-white text-black font-bold shadow-xs'
-                    : 'bg-white text-zinc-900 font-bold shadow-xs border border-zinc-200/60'
-                  : isDark
-                  ? 'text-white/60 hover:text-white'
-                  : 'text-zinc-500 hover:text-zinc-900'
-              }`}
-            >
-              <ShieldCheck className="w-3.5 h-3.5" />
-              <span>Projeto</span>
-              {video.proofUrl && (
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-              )}
-            </button>
-          </div>
-
           {/* Player Customizado com Identidade Própria e Controles Nativos do Site */}
           <div className="flex justify-center rounded-2xl overflow-hidden border border-zinc-800/80">
-            {activeTab === 'result' ? (
-              <CustomVideoPlayer 
-                key={`result-player-${video.id}`}
-                video={{
-                  ...video,
-                  thumbnailUrl: thumbSrc,
-                }} 
-                theme={theme} 
-                autoPlay={true} 
-              />
-            ) : video.proofUrl ? (
-              <div className="w-full flex flex-col gap-2">
-                <CustomVideoPlayer 
-                  key={`proof-player-${video.id}`}
-                  video={{
-                    ...video,
-                    id: `${video.id}-proof`,
-                    title: `${video.title} (Projeto)`,
-                    videoUrl: video.proofUrl,
-                    embedUrl: video.proofUrl,
-                    format: video.proofFormat || 'horizontal',
-                    thumbnailUrl: proofFrameSrc || undefined,
-                    videoSource: undefined,
-                  }} 
-                  theme={theme} 
-                  autoPlay={true} 
-                  useDirectFramePoster={true}
-                />
-                <div className={`px-3.5 py-2 rounded-xl border text-[10px] font-mono uppercase tracking-wider flex items-center gap-2 leading-relaxed ${
-                  isDark 
-                    ? 'bg-emerald-950/20 border-emerald-500/20 text-emerald-400' 
-                    : 'bg-emerald-50 border-emerald-200 text-emerald-800'
-                }`}>
-                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
-                  <span>Comprovante de autoria verificado: gravação oficial do projeto ou timeline original de edição.</span>
-                </div>
-              </div>
-            ) : (
-              <div 
-                className={`flex flex-col items-center justify-center text-center p-8 border rounded-2xl transition-colors w-full min-h-[300px] ${
-                  isVertical ? 'aspect-[9/16] max-w-[280px] mx-auto' : 'aspect-video'
-                } ${
-                  isDark
-                    ? 'bg-zinc-900/40 border-white/5 text-white'
-                    : 'bg-zinc-50 border-zinc-200 text-zinc-900'
-                }`}
-              >
-                <div className="w-12 h-12 rounded-full bg-zinc-500/10 text-zinc-400 flex items-center justify-center mb-3">
-                  <ShieldCheck className="w-6 h-6 animate-pulse" />
-                </div>
-                <div className="space-y-1.5 max-w-sm px-4">
-                  <h4 className="text-xs font-mono uppercase tracking-wider font-bold">
-                    Nenhum Vídeo de Comprovação Anexado
-                  </h4>
-                  <p className={`text-[10px] leading-relaxed ${isDark ? 'text-white/50' : 'text-zinc-500'}`}>
-                    Willian Pavan garante a autoria de 100% dos trabalhos publicados neste portfólio. Arquivos de projetos originais, sequências consolidadas ou visualização de timeline podem ser fornecidos sob demanda.
-                  </p>
-                </div>
-              </div>
-            )}
+            <CustomVideoPlayer 
+              key={`result-player-${video.id}`}
+              video={{
+                ...video,
+                thumbnailUrl: thumbSrc,
+              }} 
+              theme={theme} 
+              autoPlay={true} 
+            />
           </div>
 
           {/* Informações permanentes abaixo do player */}
