@@ -12,6 +12,26 @@ export const defaultEditorProfile: EditorProfile = {
 
 export const defaultVideos: VideoProject[] = [
   {
+    id: 'vid-yt-823kaIbbY-A',
+    title: 'CRIANÇAS TRANSFORMARAM A ESCOLA EM UMA AVENIDA DO GRAU! (GTA 5)😱',
+    date: '14-12-2026',
+    category: 'Gameplays',
+    subcategory: 'GTA V / RP',
+    format: 'horizontal',
+    videoSource: 'youtube',
+    videoUrl: 'https://youtu.be/823kaIbbY-A',
+    embedUrl:
+      'https://www.youtube-nocookie.com/embed/823kaIbbY-A?enablejsapi=1&controls=0&modestbranding=1&rel=0&iv_load_policy=3&playsinline=1&fs=0&cc_load_policy=0&cc_lang_pref=off&hl=pt-BR&vq=highres',
+    thumbnailUrl: 'https://img.youtube.com/vi/823kaIbbY-A/hqdefault.jpg',
+    duration: '12:37',
+    clientName: 'AllissonGOD',
+    tools: ['Premiere Pro', 'After Effects'],
+    tags: ['Retenção', 'Sound Design', 'Color Grading'],
+    isRecent: true,
+    createdAt: '2026-12-14T16:00:00.000Z',
+    createdAtMs: 1797264000000,
+  },
+  {
     id: 'vid-yt-mrWShraw6-A',
     title: 'GASTEI +1 MILHÃO COM CARROS PRA MÁFIA NO RIO RISE! INVADIRAM A MÁFIA... 💥',
     date: '13-12-2026',
