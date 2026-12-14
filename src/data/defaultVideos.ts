@@ -12,6 +12,26 @@ export const defaultEditorProfile: EditorProfile = {
 
 export const defaultVideos: VideoProject[] = [
   {
+    id: 'vid-yt-hhrpXMLnbxg',
+    title: '😥 PERDI O DESAFIO PARA A INTRUSA E FIQUEI SEM DIAMANTES - Minecraft',
+    date: '14-12-2026',
+    category: 'Gameplays',
+    subcategory: 'MINECRAFT',
+    format: 'horizontal',
+    videoSource: 'youtube',
+    videoUrl: 'https://youtu.be/hhrpXMLnbxg',
+    embedUrl:
+      'https://www.youtube-nocookie.com/embed/hhrpXMLnbxg?enablejsapi=1&controls=0&modestbranding=1&rel=0&iv_load_policy=3&playsinline=1&fs=0&cc_load_policy=0&cc_lang_pref=off&hl=pt-BR&vq=highres',
+    thumbnailUrl: 'https://img.youtube.com/vi/hhrpXMLnbxg/hqdefault.jpg',
+    duration: '22:54',
+    clientName: 'Keke',
+    tools: ['Premiere Pro', 'After Effects'],
+    tags: ['Retenção', 'Sound Design', 'Color Grading'],
+    isRecent: true,
+    createdAt: '2026-12-14T21:12:00.000Z',
+    createdAtMs: 1797282720000,
+  },
+  {
     id: 'vid-yt-823kaIbbY-A',
     title: 'CRIANÇAS TRANSFORMARAM A ESCOLA EM UMA AVENIDA DO GRAU! (GTA 5)😱',
     date: '14-12-2026',

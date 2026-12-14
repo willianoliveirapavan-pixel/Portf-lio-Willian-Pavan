@@ -44,12 +44,12 @@ export const VideoGrid: React.FC<VideoGridProps> = ({
 }) => {
   const isDark = theme === 'dark';
 
-  // Identificar os últimos 6 vídeos adicionados no site por data de publicação
+  // Identificar os últimos 7 vídeos adicionados no site por data de publicação
   const newestRecentIds = React.useMemo(() => {
     const listToUse = allVideos && allVideos.length > 0 ? allVideos : videos;
     if (!listToUse || listToUse.length === 0) return new Set<string>();
     const sorted = sortVideosChronologicalDesc<VideoProject>(listToUse);
-    return new Set<string>(sorted.slice(0, 6).map((v) => v.id));
+    return new Set<string>(sorted.slice(0, 7).map((v) => v.id));
   }, [allVideos, videos]);
 
   // Função para anexar a flag 'isRecent' aos vídeos
