@@ -6,7 +6,6 @@ import {
   X,
   ExternalLink,
   ShieldCheck,
-  Sparkles,
   Sun,
   Moon,
   Unlock,
@@ -166,7 +165,6 @@ export const Header: React.FC<HeaderProps> = ({
               onClick={() => onOpenContactModal()}
               className="px-5 py-2 text-xs uppercase tracking-wider font-bold rounded-full flex items-center gap-2 whitespace-nowrap text-white bg-gradient-to-r from-violet-600 via-blue-600 to-cyan-500 hover:from-violet-500 hover:via-blue-500 hover:to-cyan-400 shadow-[0_8px_20px_-6px_rgba(37,99,235,0.55)] hover:shadow-[0_12px_24px_-6px_rgba(6,182,212,0.65)] hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
             >
-              <Sparkles className="w-3.5 h-3.5 fill-current text-white" />
               <span>Orçamento</span>
             </button>
 
@@ -390,7 +388,6 @@ export const Header: React.FC<HeaderProps> = ({
                   }}
                   className="flex items-center justify-center gap-2 w-full px-4 py-3 rounded-2xl text-xs uppercase tracking-widest font-bold text-white bg-gradient-to-r from-violet-600 via-blue-600 to-cyan-500 shadow-lg shadow-blue-500/25 transition-all mt-2"
                 >
-                  <Sparkles className="w-4 h-4 fill-current text-white" />
                   <span>Solicitar Orçamento</span>
                 </button>
 

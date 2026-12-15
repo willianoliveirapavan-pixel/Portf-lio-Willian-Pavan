@@ -7,7 +7,6 @@ import {
   Monitor,
   ExternalLink,
   Pencil,
-  Sparkles,
   Trash2,
 } from 'lucide-react';
 import { VideoProject, ThemeMode } from '../types';
@@ -191,7 +190,6 @@ const VideoCardComponent: React.FC<VideoCardProps> = ({
 
               {video.isRecent && (
                 <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[9px] font-mono font-extrabold uppercase tracking-wider bg-gradient-to-r from-amber-400 via-amber-300 to-emerald-400 text-zinc-950 border border-amber-200/80 shadow-sm">
-                  <Sparkles className="w-2.5 h-2.5 fill-zinc-950 text-zinc-950" />
                   <span>Último</span>
                 </span>
               )}
@@ -221,9 +219,6 @@ const VideoCardComponent: React.FC<VideoCardProps> = ({
                   : 'bg-black/80 text-white/95 border-white/15'
               }`}
             >
-              {video.isRecommendation && (
-                <Sparkles className="w-2.5 h-2.5 text-emerald-400 shrink-0" />
-              )}
               <span className="truncate">
                 {video.isRecommendation ? 'Recomendado' : video.category}
               </span>

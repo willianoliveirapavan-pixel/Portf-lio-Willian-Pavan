@@ -6,7 +6,6 @@ import {
   Calendar, 
   Smartphone, 
   Monitor, 
-  Sparkles,
   Link as LinkIcon,
   Loader2,
   CheckCircle2,
@@ -821,9 +820,6 @@ export const AddVideoModal: React.FC<AddVideoModalProps> = ({
                     isDark ? 'text-white/40' : 'text-zinc-500'
                   }`}
                 >
-                  <Sparkles
-                    className={`w-3 h-3 ${isDark ? 'text-white/50' : 'text-zinc-500'}`}
-                  />
                   <span>Sugestões rápidas para {category}:</span>
                 </p>
                 <div className="flex flex-wrap gap-1.5">

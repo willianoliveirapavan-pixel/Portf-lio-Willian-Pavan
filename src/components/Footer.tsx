@@ -1,7 +1,6 @@
 import React from 'react';
 import {
   MessageSquare,
-  Sparkles,
   ArrowUp,
   Unlock,
 } from 'lucide-react';
@@ -141,7 +140,6 @@ export const Footer: React.FC<FooterProps> = ({
                 onClick={onOpenContactModal}
                 className="min-h-[44px] px-5 py-2.5 text-xs uppercase tracking-wider font-mono font-bold transition-all rounded-full flex items-center justify-center gap-2 text-white bg-gradient-to-r from-violet-600 via-blue-600 to-cyan-500 hover:from-violet-500 hover:via-blue-500 hover:to-cyan-400 shadow-[0_8px_20px_-6px_rgba(37,99,235,0.5)] hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
               >
-                <Sparkles className="w-4 h-4 fill-current text-white" />
                 <span>Orçamento</span>
               </button>
             </div>

@@ -52,7 +52,6 @@ import {
   auth
 } from './lib/firebase';
 import { 
-  Sparkles, 
   ArrowUp,
   X,
   MessageSquare,
@@ -806,7 +805,6 @@ export default function App() {
                   }}
                   className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 sm:px-5 py-2.5 rounded-full text-[11px] sm:text-xs uppercase tracking-wider font-bold text-white bg-gradient-to-r from-violet-600 via-blue-600 to-cyan-500 hover:from-violet-500 hover:via-blue-500 hover:to-cyan-400 shadow-[0_10px_25px_-6px_rgba(37,99,235,0.55)] hover:shadow-[0_14px_30px_-6px_rgba(6,182,212,0.6)] hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
                 >
-                  <Sparkles className="w-4 h-4 fill-current text-white shrink-0" />
                   <span className="truncate">Solicitar Orçamento</span>
                 </button>
 

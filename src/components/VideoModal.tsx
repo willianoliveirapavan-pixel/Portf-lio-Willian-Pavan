@@ -4,7 +4,6 @@ import {
   Calendar, 
   Layers, 
   Check, 
-  Sparkles,
   Share2,
   Trash2,
   Pencil,
@@ -331,11 +330,6 @@ export const VideoModal: React.FC<VideoModalProps> = ({
                       isDark ? 'text-white/50' : 'text-zinc-500'
                     }`}
                   >
-                    <Sparkles
-                      className={`w-3.5 h-3.5 ${
-                        isDark ? 'text-white/70' : 'text-zinc-600'
-                      }`}
-                    />
                     <span>Técnicas de Edição</span>
                   </p>
                   <div className="flex flex-wrap gap-1.5">
@@ -434,11 +428,6 @@ export const VideoModal: React.FC<VideoModalProps> = ({
                       : 'bg-zinc-900 text-white hover:bg-black shadow-zinc-400/20'
                   }`}
                 >
-                  <Sparkles
-                    className={`w-3.5 h-3.5 fill-current ${
-                      isDark ? 'text-black' : 'text-white'
-                    }`}
-                  />
                   <span>Quero um vídeo neste estilo</span>
                 </button>
               )}

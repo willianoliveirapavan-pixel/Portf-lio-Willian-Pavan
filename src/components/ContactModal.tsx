@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import { 
   X, 
   MessageSquare, 
-  Sparkles,
   ExternalLink,
   Film
 } from 'lucide-react';
@@ -102,9 +101,6 @@ Vi seu portfólio e quero um vídeo com esse padrão de qualidade!`;
           }`}
         >
           <div className="flex items-center gap-2.5">
-            <Sparkles
-              className={`w-4 h-4 ${isDark ? 'text-white' : 'text-zinc-900'}`}
-            />
             <h3
               className={`text-sm font-bold uppercase tracking-wider font-display ${
                 isDark ? 'text-white' : 'text-zinc-900'

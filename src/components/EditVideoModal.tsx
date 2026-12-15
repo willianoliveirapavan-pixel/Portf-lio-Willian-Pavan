@@ -6,7 +6,6 @@ import {
   Calendar, 
   Smartphone, 
   Monitor, 
-  Sparkles,
   Link as LinkIcon,
   Loader2,
   CheckCircle2,

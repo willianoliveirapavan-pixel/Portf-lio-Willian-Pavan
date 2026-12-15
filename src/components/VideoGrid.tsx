@@ -6,7 +6,6 @@ import {
   Smartphone,
   Tv,
   Layers,
-  Sparkles,
 } from 'lucide-react';
 import { VideoProject, SortOrder, ThemeMode } from '../types';
 import { VideoCard } from './VideoCard';
@@ -252,7 +251,6 @@ export const VideoGrid: React.FC<VideoGridProps> = ({
             onClick={onOpenAddModal}
             className="mt-6 inline-flex items-center gap-2 px-6 py-3 rounded-full text-xs uppercase tracking-widest font-mono font-bold text-white bg-gradient-to-r from-violet-600 via-blue-600 to-cyan-500 shadow-lg shadow-blue-500/25 hover:scale-105 active:scale-95 transition-transform"
           >
-            <Sparkles className="w-4 h-4 fill-current text-white" />
             <span>Adicionar Meu Primeiro Vídeo</span>
           </button>
         )}
