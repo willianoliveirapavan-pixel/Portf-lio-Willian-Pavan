@@ -12,6 +12,26 @@ export const defaultEditorProfile: EditorProfile = {
 
 export const defaultVideos: VideoProject[] = [
   {
+    id: 'vid-yt-XGW7WhtLa7Y',
+    title: '🧁 ABRI A PADARIA MAIS FOFA DO UNIVERSO - Build a Bakery Roblox',
+    date: '15-12-2026',
+    category: 'Gameplays',
+    subcategory: 'ROBLOX',
+    format: 'horizontal',
+    videoSource: 'youtube',
+    videoUrl: 'https://www.youtube.com/watch?v=XGW7WhtLa7Y',
+    embedUrl:
+      'https://www.youtube-nocookie.com/embed/XGW7WhtLa7Y?enablejsapi=1&controls=0&modestbranding=1&rel=0&iv_load_policy=3&playsinline=1&fs=0&cc_load_policy=0&cc_lang_pref=off&hl=pt-BR&vq=highres',
+    thumbnailUrl: 'https://img.youtube.com/vi/XGW7WhtLa7Y/hqdefault.jpg',
+    duration: '20:04',
+    clientName: 'Keke',
+    tools: ['Premiere Pro', 'After Effects'],
+    tags: ['Retenção', 'Sound Design', 'Color Grading'],
+    isRecent: true,
+    createdAt: '2026-12-15T18:00:00.000Z',
+    createdAtMs: 1797357600000,
+  },
+  {
     id: 'vid-yt-hhrpXMLnbxg',
     title: '😥 PERDI O DESAFIO PARA A INTRUSA E FIQUEI SEM DIAMANTES - Minecraft',
     date: '14-12-2026',
