@@ -43,7 +43,6 @@ import {
   isVideoFrom2025OrNewer
 } from './utils/dateUtils';
 import { extractYouTubeId, getFallbackCover } from './utils/videoUtils';
-import { buildSafeWhatsAppUrl } from './utils/securityUtils';
 import { 
   subscribeToVideos, 
   saveVideoToFirestore, 
@@ -54,11 +53,7 @@ import {
 import { 
   ArrowUp,
   X,
-  MessageSquare,
-  SlidersHorizontal,
-  ShieldCheck,
-  Film,
-  Award
+  SlidersHorizontal
 } from 'lucide-react';
 
 const STORAGE_KEY_THEME = 'melzita_theme_mode_v2';
@@ -688,11 +683,6 @@ export default function App() {
     setEditingVideo(video);
   }, []);
 
-  const heroWhatsappUrl = buildSafeWhatsAppUrl(
-    profile.whatsapp,
-    'Olá! Vi seu portfólio de edição de vídeo e gostaria de solicitar um orçamento.'
-  );
-
   return (
     <div
       className={`relative min-h-screen flex flex-col justify-between transition-colors duration-300 overflow-x-clip ${
@@ -742,183 +732,6 @@ export default function App() {
 
       {/* Conteúdo Principal */}
       <main className="relative z-10 max-w-7xl mx-auto pl-[max(0.875rem,env(safe-area-inset-left))] pr-[max(0.875rem,env(safe-area-inset-right))] sm:px-6 lg:px-8 py-4 sm:py-8 w-full flex-1 space-y-5 sm:space-y-8">
-        {/* HERO SHOWCASE COMPACTO & CHAMATIVO */}
-        <section
-          id="portfolio-hero"
-          className={`relative rounded-3xl border overflow-hidden transition-all duration-300 ${
-            isDark
-              ? 'bg-gradient-to-br from-[#0e1324]/95 via-[#0a0d18]/95 to-[#09151a]/95 border-white/10 shadow-[0_24px_60px_-20px_rgba(0,0,0,0.85)]'
-              : 'bg-gradient-to-br from-white via-[#f8faff] to-[#f1fbf7] border-zinc-200/90 shadow-[0_24px_60px_-22px_rgba(37,99,235,0.16)]'
-          }`}
-        >
-          {/* Glow interno decorativo leve */}
-          <div
-            className="pointer-events-none absolute -top-20 right-6 w-80 h-80 rounded-full bg-[radial-gradient(circle,rgba(34,211,238,0.16),rgba(139,92,246,0.1)_45%,transparent_72%)]"
-            aria-hidden="true"
-          />
-
-          <div className="relative p-4 sm:p-7 lg:px-9 lg:py-8 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5 sm:gap-6 lg:gap-8">
-            {/* Esquerda: Identidade, Headline e CTAs */}
-            <div className="space-y-3 sm:space-y-3.5 max-w-2xl min-w-0">
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] sm:text-[11px] font-mono uppercase tracking-widest">
-                <span
-                  className={`font-bold ${
-                    isDark ? 'text-cyan-300' : 'text-blue-700'
-                  }`}
-                >
-                  {profile.role}
-                </span>
-                <span className={isDark ? 'text-white/25' : 'text-zinc-300'}>•</span>
-                <span
-                  className={`${
-                    isDark ? 'text-emerald-300/90' : 'text-emerald-700'
-                  } font-semibold`}
-                >
-                  Premiere Pro & After Effects
-                </span>
-              </div>
-
-              <h1 className="text-[clamp(1.375rem,5.5vw,2.35rem)] font-extrabold font-display tracking-tight leading-[1.14] text-balance">
-                <span className={isDark ? 'text-white' : 'text-zinc-900'}>
-                  Edição de vídeo com foco em{' '}
-                </span>
-                <span className="bg-gradient-to-r from-violet-500 via-blue-500 to-emerald-400 bg-clip-text text-transparent">
-                  retenção e ritmo profissional
-                </span>
-              </h1>
-
-              <p
-                className={`text-[13px] sm:text-sm leading-relaxed max-w-xl ${
-                  isDark ? 'text-white/70' : 'text-zinc-600'
-                }`}
-              >
-                Portfólio oficial de <strong className={isDark ? 'text-white' : 'text-zinc-900'}>{profile.name}</strong> — cortes dinâmicos, sound design imersivo e motion graphics para canais de YouTube, Shorts, Reels e marcas.
-              </p>
-
-              {/* CTAs Principais */}
-              <div className="grid grid-cols-1 min-[380px]:grid-cols-2 sm:flex sm:flex-wrap items-center gap-2.5 sm:gap-3 pt-1">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setContactReferenceVideo(null);
-                    setIsContactModalOpen(true);
-                  }}
-                  className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 sm:px-5 py-2.5 rounded-full text-[11px] sm:text-xs uppercase tracking-wider font-bold text-white bg-gradient-to-r from-violet-600 via-blue-600 to-cyan-500 hover:from-violet-500 hover:via-blue-500 hover:to-cyan-400 shadow-[0_10px_25px_-6px_rgba(37,99,235,0.55)] hover:shadow-[0_14px_30px_-6px_rgba(6,182,212,0.6)] hover:-translate-y-0.5 active:translate-y-0 transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400"
-                >
-                  <span className="truncate">Solicitar Orçamento</span>
-                </button>
-
-                <a
-                  href={heroWhatsappUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className={`inline-flex items-center justify-center gap-2 min-h-[44px] px-4 sm:px-5 py-2.5 rounded-full text-[11px] sm:text-xs uppercase tracking-wider font-bold border transition-all duration-200 hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
-                    isDark
-                      ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/35 hover:bg-emerald-500/25'
-                      : 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100 shadow-xs'
-                  }`}
-                >
-                  <MessageSquare className="w-4 h-4 text-emerald-500 shrink-0" />
-                  <span className="truncate">WhatsApp Direto</span>
-                </a>
-              </div>
-            </div>
-
-            {/* Direita: Estatísticas em Grade Limpa */}
-            <div className="grid grid-cols-3 gap-2 sm:gap-3.5 shrink-0 lg:w-[370px]">
-              <div
-                className={`p-2.5 sm:p-4 rounded-2xl border transition-colors min-w-0 flex flex-col justify-between ${
-                  isDark
-                    ? 'bg-white/[0.04] border-white/10'
-                    : 'bg-white/95 border-zinc-200/80 shadow-xs'
-                }`}
-              >
-                <div className="flex items-center gap-1 sm:gap-1.5 mb-1 min-w-0">
-                  <Film className={`w-3.5 h-3.5 shrink-0 ${isDark ? 'text-cyan-400' : 'text-blue-600'}`} />
-                  <span
-                    className={`text-[9px] sm:text-[10px] font-mono uppercase tracking-wider truncate ${
-                      isDark ? 'text-white/50' : 'text-zinc-500'
-                    }`}
-                  >
-                    Vídeos
-                  </span>
-                </div>
-                <p
-                  className={`text-[clamp(1.125rem,4.5vw,1.5rem)] font-extrabold font-display tabular-nums leading-tight ${
-                    isDark ? 'text-white' : 'text-zinc-900'
-                  }`}
-                >
-                  {videos.length}
-                </p>
-                <p className={`text-[9.5px] sm:text-[10.5px] leading-tight mt-0.5 ${isDark ? 'text-white/60' : 'text-zinc-600'}`}>
-                  publicados
-                </p>
-              </div>
-
-              <div
-                className={`p-2.5 sm:p-4 rounded-2xl border transition-colors min-w-0 flex flex-col justify-between ${
-                  isDark
-                    ? 'bg-white/[0.04] border-white/10'
-                    : 'bg-white/95 border-zinc-200/80 shadow-xs'
-                }`}
-              >
-                <div className="flex items-center gap-1 sm:gap-1.5 mb-1 min-w-0">
-                  <Award className={`w-3.5 h-3.5 shrink-0 ${isDark ? 'text-violet-400' : 'text-violet-600'}`} />
-                  <span
-                    className={`text-[9px] sm:text-[10px] font-mono uppercase tracking-wider truncate ${
-                      isDark ? 'text-white/50' : 'text-zinc-500'
-                    }`}
-                  >
-                    Mercado
-                  </span>
-                </div>
-                <p
-                  className={`text-[clamp(1.125rem,4.5vw,1.5rem)] font-extrabold font-display tabular-nums leading-tight ${
-                    isDark ? 'text-white' : 'text-zinc-900'
-                  }`}
-                >
-                  10+
-                </p>
-                <p className={`text-[9.5px] sm:text-[10.5px] leading-tight mt-0.5 ${isDark ? 'text-white/60' : 'text-zinc-600'}`}>
-                  anos edição
-                </p>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setIsLegalNoticeModalOpen(true)}
-                className={`text-left p-2.5 sm:p-4 rounded-2xl border transition-colors min-w-0 flex flex-col justify-between focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 ${
-                  isDark
-                    ? 'bg-emerald-500/[0.07] border-emerald-500/25 hover:border-emerald-400/50'
-                    : 'bg-emerald-50/90 border-emerald-200/80 hover:border-emerald-300 shadow-xs'
-                }`}
-                title="Ler Termo de Autoria 100% Própria"
-              >
-                <div className="flex items-center gap-1 sm:gap-1.5 mb-1 min-w-0">
-                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
-                  <span
-                    className={`text-[9px] sm:text-[10px] font-mono uppercase tracking-wider truncate ${
-                      isDark ? 'text-emerald-300/80' : 'text-emerald-700'
-                    }`}
-                  >
-                    Autoria
-                  </span>
-                </div>
-                <p
-                  className={`text-[clamp(1.125rem,4.5vw,1.5rem)] font-extrabold font-display tabular-nums leading-tight ${
-                    isDark ? 'text-emerald-300' : 'text-emerald-700'
-                  }`}
-                >
-                  100%
-                </p>
-                <p className={`text-[9.5px] sm:text-[10.5px] leading-tight mt-0.5 ${isDark ? 'text-white/65' : 'text-zinc-600'}`}>
-                  própria
-                </p>
-              </button>
-            </div>
-          </div>
-        </section>
-
         {/* Grade Principal: Barra Lateral (Desktop) + Catálogo de Vídeos */}
         <div className="flex flex-col lg:flex-row gap-6 lg:gap-8 items-start">
           {/* BARRA LATERAL (Desktop: Sticky + Rolável quando necessário) */}
