@@ -12,6 +12,26 @@ export const defaultEditorProfile: EditorProfile = {
 
 export const defaultVideos: VideoProject[] = [
   {
+    id: 'vid-yt-UVtX_FkpwAU',
+    title: 'EU E LUCAO FOMOS EM BUSCA DO NOVO RECORD NO SUBWAY SURFERS NO COINS E ISSO ACONTECEU!!!',
+    date: '23-12-2026',
+    category: 'Gameplays',
+    subcategory: 'SUBWAY SURFERS',
+    format: 'horizontal',
+    videoSource: 'youtube',
+    videoUrl: 'https://www.youtube.com/watch?v=UVtX_FkpwAU',
+    embedUrl:
+      'https://www.youtube-nocookie.com/embed/UVtX_FkpwAU?enablejsapi=1&controls=0&modestbranding=1&rel=0&iv_load_policy=3&playsinline=1&fs=0&cc_load_policy=0&cc_lang_pref=off&hl=pt-BR&vq=highres',
+    thumbnailUrl: 'https://img.youtube.com/vi/UVtX_FkpwAU/hqdefault.jpg',
+    duration: '35:56',
+    clientName: 'wexley',
+    tools: ['Premiere Pro', 'After Effects'],
+    tags: ['Retenção', 'Sound Design', 'Color Grading'],
+    isRecent: true,
+    createdAt: '2026-12-23T18:00:00.000Z',
+    createdAtMs: 1798048800000,
+  },
+  {
     id: 'vid-yt-EQ4b1rhNGHM',
     title: '💕 PASSAMOS O DIA NO SPA e MUDAMOS O VISUAL em ROBURBIA - Roblox',
     date: '17-12-2026',
